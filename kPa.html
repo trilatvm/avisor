@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Calculadora Barometrica</title>
+  <div hidden>GNU GPL3, Generado con IA €(º_º)3</div hidden>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Courier New', Courier, 'Lucida Console', monospace;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #000000;
+      color: #ffff00;
+    }
+    .calculadora {
+      background-color: #000000;
+      width: 100%;
+      height: 100dvh;
+      padding: 0.5rem 0.8rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .header h1 {
+      font-size: clamp(1.05rem, 3.4vh, 1.5rem);
+      margin: 0;
+      font-weight: bold;
+      color: #ffff00;
+      cursor: help;
+      user-select: none;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    button.btn-top {
+      background-color: #000000;
+      color: #ffff00;
+      border: 1px solid #ffff00;
+      height: clamp(28px, 4.4vh, 36px);
+      padding: 0 0.65rem;
+      font-size: clamp(0.85rem, 2.3vh, 1rem);
+      font-weight: bold;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    button.btn-top:hover {
+      background-color: #ffff00;
+      color: #000000;
+    }
+    button#btn-sim.sim-active {
+      background-color: #ffff00;
+      color: #000000;
+    }
+    button#btn-fullscreen {
+      width: clamp(28px, 4.4vh, 36px);
+      padding: 0;
+    }
+    button#btn-fullscreen svg {
+      width: 68%;
+      height: 68%;
+      fill: currentColor;
+    }
+    .inputs-container {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: clamp(0.22rem, 0.95vh, 0.5rem) 1.2rem;
+      align-items: center;
+    }
+    @media (orientation: landscape) {
+      .inputs-container {
+        grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+        gap: clamp(0.2rem, 0.9vh, 0.45rem) 1.2rem;
+      }
+    }
+    .input-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+      width: 100%;
+    }
+    .var-label {
+      font-size: clamp(1.05rem, 2.9vh, 1.35rem);
+      font-weight: bold;
+      color: #ffff00;
+      cursor: help;
+      display: inline-flex;
+      align-items: baseline;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .var-label sub {
+      font-size: 0.72em;
+      margin-left: 1px;
+    }
+    .var-unit {
+      font-weight: normal;
+      font-size: 0.85em;
+      margin-left: 0.25rem;
+    }
+    .row-result .var-label,
+    .row-result .var-unit {
+      color: #00ff00;
+    }
+    .row-result .input-box {
+      border-color: #00ff00;
+    }
+    .tooltip-box {
+      display: none;
+      position: fixed;
+      left: 50%;
+      top: 14%;
+      transform: translateX(-50%);
+      background-color: #000000;
+      color: #ffff00;
+      border: 1px solid #ffff00;
+      padding: 0.65rem 0.85rem;
+      font-size: 0.88rem;
+      font-weight: normal;
+      width: min(92vw, 370px);
+      z-index: 999;
+      line-height: 1.4;
+      white-space: normal;
+    }
+    .var-label:hover .tooltip-box,
+    .var-label.active .tooltip-box,
+    .title-trigger.active .tooltip-box {
+      display: block;
+    }
+    .input-box {
+      border: 1px solid #ffff00;
+      padding: 0.1rem 0.45rem;
+      width: clamp(128px, 34vw, 175px);
+      background-color: #000000;
+      flex-shrink: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s;
+    }
+    @media (orientation: landscape) {
+      .input-box {
+        width: clamp(112px, 16vw, 155px);
+      }
+    }
+    .input-box.out-of-range {
+      background-color: #00ffff;
+      border-color: #00ffff;
+    }
+    .input-box.out-of-range .decimal-view,
+    .input-box.out-of-range input {
+      color: #000000;
+    }
+    .decimal-view {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: baseline;
+      width: 100%;
+      font-size: clamp(1.05rem, 2.9vh, 1.35rem);
+      font-weight: bold;
+      color: #00ffff;
+      pointer-events: none;
+    }
+    .row-result .decimal-view {
+      color: #00ff00;
+      pointer-events: auto;
+      user-select: all;
+    }
+    .dec-int { text-align: right; }
+    .dec-sep { text-align: center; }
+    .dec-frac { text-align: left; }
+    .input-box input {
+      position: absolute;
+      inset: 0;
+      background: transparent;
+      border: none;
+      color: transparent;
+      caret-color: #00ffff;
+      font-size: clamp(1.05rem, 2.9vh, 1.35rem);
+      font-weight: bold;
+      width: 100%;
+      text-align: center;
+      outline: none;
+    }
+    .input-box.editing .decimal-view { visibility: hidden; }
+    .input-box.editing input { color: #00ffff; }
+    .input-box.editing.out-of-range input { color: #000000; }
+    .formula-block {
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .formula-name {
+      font-size: clamp(0.75rem, 2.1vh, 0.92rem);
+      font-weight: bold;
+      color: #ffff00;
+      margin-bottom: 0.3rem;
+    }
+    .formula-viewport {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .vpam-eq {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(0.9rem, 2.6vh, 1.2rem);
+      color: #ffff00;
+      white-space: nowrap;
+      transform-origin: center center;
+    }
+    .vpam-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+    }
+    .vpam-num {
+      border-bottom: 1px solid #ffff00;
+      padding: 0 3px 1px 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .vpam-den {
+      padding: 1px 3px 0 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .vpam-exp-base { display: inline-flex; align-items: flex-start; }
+    .vpam-sup {
+      font-size: 0.74em;
+      margin-left: 2px;
+      margin-top: -0.6em;
+      display: inline-flex;
+      align-items: center;
+    }
+    .vpam-paren { display: inline-flex; align-items: center; }
+    .vpam-paren::before { content: "("; font-size: 1.25em; margin-right: 1px; }
+    .vpam-paren::after { content: ")"; font-size: 1.25em; margin-left: 1px; }
+    .vpam-paren-xl::before { content: "("; font-size: 3.1em; font-weight: normal; line-height: 1; margin-right: 2px; }
+    .vpam-paren-xl::after { content: ")"; font-size: 3.1em; font-weight: normal; line-height: 1; margin-left: 2px; }
+    .var-sym { color: #ffff00; font-weight: bold; }
+    .var-sym sub { font-size: 0.72em; }
+    .num-cian { color: #00ffff; font-weight: bold; }
+    .num-verde { color: #00ff00; font-weight: bold; }
+    .eq-unit { color: #ffff00; font-weight: normal; font-size: 0.88em; }
+    .formula-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: #000000;
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      padding: 0.75rem;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .formula-modal.open { display: flex; }
+    .formula-dashed-frame {
+      border: 2px dashed #ffff00;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0.8rem;
+      position: relative;
+      overflow: hidden;
+    }
+    @media (orientation: landscape) {
+      .formula-dashed-frame {
+        width: calc(100vw - 1.5rem);
+        height: calc(100dvh - 1.5rem);
+      }
+    }
+    @media (orientation: portrait) {
+      .formula-dashed-frame {
+        width: calc(100dvh - 1.5rem);
+        height: calc(100vw - 1.5rem);
+        transform: rotate(90deg);
+        transform-origin: center center;
+        flex-shrink: 0;
+      }
+    }
+    .modal-header-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+      font-weight: bold;
+      color: #ffff00;
+    }
+    .modal-close-btn {
+      border: 1px solid #ffff00;
+      padding: 0.15rem 0.55rem;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .modal-close-btn:hover { background-color: #ffff00; color: #000000; }
+    .modal-formula-stage {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sim-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.92);
+      z-index: 2500;
+      align-items: center;
+      justify-content: center;
+      padding: 0.75rem;
+    }
+    .sim-modal.open { display: flex; }
+    .sim-panel {
+      background-color: #000000;
+      border: 2px dashed #ffff00;
+      width: min(96vw, 500px);
+      max-height: 94dvh;
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      overflow-y: auto;
+    }
+    .sim-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: bold;
+      font-size: 0.95rem;
+      color: #ffff00;
+    }
+    .sim-panel-actions { display: flex; gap: 0.4rem; }
+    .sim-global-box {
+      border: 1px solid #ffff00;
+      padding: 0.55rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .sim-global-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: bold;
+      font-size: 0.9rem;
+    }
+    .sim-val-cian { color: #00ffff; font-weight: bold; }
+    input[type=range].sim-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      background: #1a1a00;
+      outline: none;
+      border: 1px solid #ffff00;
+      border-radius: 0;
+    }
+    input[type=range].sim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 22px;
+      background: #00ffff;
+      border: 1px solid #ffff00;
+      border-radius: 0;
+      cursor: pointer;
+    }
+    input[type=range].sim-slider::-moz-range-thumb {
+      width: 12px;
+      height: 22px;
+      background: #00ffff;
+      border: 1px solid #ffff00;
+      border-radius: 0;
+      cursor: pointer;
+    }
+    .sim-list { display: flex; flex-direction: column; gap: 0.55rem; }
+    .sim-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.55rem;
+      font-size: 0.88rem;
+    }
+    .sim-item.sim-disabled { opacity: 0.45; }
+    .sim-item-label {
+      min-width: 112px;
+      font-weight: bold;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      padding: 0.15rem 0.25rem;
+      border: 1px dotted #ffff00;
+      display: inline-flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sim-item-label.sim-off {
+      text-decoration: line-through;
+      border-color: #666600;
+    }
+    .sim-trend {
+      color: #00ffff;
+      font-weight: bold;
+      margin-left: 4px;
+    }
+    .sim-item-slider { flex: 1; }
+    .sim-item-val {
+      min-width: 68px;
+      text-align: right;
+      color: #00ffff;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+<div class="calculadora">
+  <div class="header">
+    <h1 class="title-trigger" id="app-title" tabindex="0">
+      BARO_CALC_SI
+      <div class="tooltip-box">
+        <strong>BARO_CALC_SI (Norma IUPAC)</strong><br>
+        Calculadora barométrica en el Sistema Internacional utilizando presión en kilopascales [kPa] y ecuación hipsométrica de dos niveles con temperatura virtual húmeda promediada.<br><br>
+        • <strong>Clic en Δ:</strong> inicia/detiene simulación.<br>
+        • <strong>Mantener Δ:</strong> configura agresividad y tendencias.<br>
+        • <strong>Clic en fórmula:</strong> alterna símbolos y valores.<br>
+        • <strong>Mantener fórmula:</strong> maximiza horizontalmente.
+      </div>
+    </h1>
+    <div class="header-actions">
+      <button id="btn-sim" class="btn-top" type="button" title="Clic: Simular | Mantener: Configurar agresividad">Δ</button>
+      <button id="btn-rst" class="btn-top" type="button" title="Restaurar valores por defecto">RST</button>
+      <button id="btn-fullscreen" class="btn-top" type="button" title="Pantalla completa">
+        <svg id="icon-fs" viewBox="0 0 24 24">
+          <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+  <div class="inputs-container">
+    <div class="input-row">
+      <div class="var-label" tabindex="0">
+        P<sub>1</sub><span class="var-unit">[kPa]</span>
+        <div class="tooltip-box"><strong>P<sub>1</sub> — Presión base (origen):</strong> Presión atmosférica medida en el nivel 1 en kilopascales (IUPAC). Rango: 10,00 a 110,00 kPa.</div>
+      </div>
+      <div class="input-box">
+        <div class="decimal-view" id="view-p1"><span class="dec-int">100</span><span class="dec-sep">,</span><span class="dec-frac">11</span></div>
+        <input type="text" inputmode="decimal" id="var-p1" aria-label="Presión origen">
+      </div>
+    </div>
+    <div class="input-row row-result">
+      <div class="var-label" tabindex="0">
+        P<sub>2</sub><span class="var-unit">[kPa]</span>
+        <div class="tooltip-box"><strong>P<sub>2</sub> — Presión calculada (destino):</strong> Presión barométrica resultante en el nivel 2 (h<sub>2</sub>) en kilopascales [kPa] (IUPAC).</div>
+      </div>
+      <div class="input-box">
+        <div class="decimal-view" id="resultado"><span class="dec-int">99</span><span class="dec-sep">,</span><span class="dec-frac">39</span></div>
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="var-label" tabindex="0">
+        h<sub>1</sub><span class="var-unit">[m]</span>
+        <div class="tooltip-box"><strong>h<sub>1</sub> — Altitud base (origen):</strong> Elevación sobre el nivel del mar del punto 1. Rango: -430,00 a 9.000,00 m.</div>
+      </div>
+      <div class="input-box">
+        <div class="decimal-view" id="view-h1"><span class="dec-int">51</span><span class="dec-sep">,</span><span class="dec-frac">00</span></div>
+        <input type="text" inputmode="decimal" id="var-h1" aria-label="Altitud origen">
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="var-label" tabindex="0">
+        T<sub>1</sub><span class="var-unit">[°C]</span>
+        <div class="tooltip-box"><strong>T<sub>1</sub> — Temperatura (origen):</strong> Temperatura del aire en el nivel 1. Rango: -90,00 a 60,00 °C.</div>
+      </div>
+      <div class="input-box">
+        <div class="decimal-view" id="view-t1"><span class="dec-int">25</span><span class="dec-sep">,</span><span class="dec-frac">54</span></div>
+        <input type="text" inputmode="decimal" id="var-t1" aria-label="Temperatura origen">
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="var-label" tabindex="0">
+        HR<sub>1</sub><span class="var-unit">[%]</span>
+        <div class="tooltip-box"><strong>HR<sub>1</sub> — Humedad relativa (origen):</strong> Porcentaje de humedad relativa en el nivel 1. Rango: 0,00 a 100,00 %.</div>
+      </div>
+      <div class="input-box">
+        <div class="decimal-view" id="view-hr1"><span class="dec-int">53</span><span class="dec-sep">,</span><span class="dec-frac">00</span></div>
+        <input type="text" inputmode="decimal" id="var-hr1" aria-label="Humedad relativa origen">
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="var-label" tabindex="0">
+        h<sub>2</sub><span class="var-unit">[m]</span>
+        <div class="tooltip-box"><strong>h<sub>2</sub> — Altitud (destino):</strong> Elevación sobre el nivel del mar del punto 2. Rango: -430,00 a 9.000,00 m.</div>
+      </div>
+      <div class="input-box">
+        <div class="decimal-view" id="view-h2"><span class="dec-int">114</span><span class="dec-sep">,</span><span class="dec-frac">00</span></div>
+        <input type="text" inputmode="decimal" id="var-h2" aria-label="Altitud destino">
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="var-label" tabindex="0">
+        T<sub>2</sub><span class="var-unit">[°C]</span>
+        <div class="tooltip-box"><strong>T<sub>2</sub> — Temperatura (destino):</strong> Temperatura del aire en el nivel 2. Rango: -90,00 a 60,00 °C.</div>
+      </div>
+      <div class="input-box">
+        <div class="decimal-view" id="view-t2"><span class="dec-int">26</span><span class="dec-sep">,</span><span class="dec-frac">81</span></div>
+        <input type="text" inputmode="decimal" id="var-t2" aria-label="Temperatura destino">
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="var-label" tabindex="0">
+        HR<sub>2</sub><span class="var-unit">[%]</span>
+        <div class="tooltip-box"><strong>HR<sub>2</sub> — Humedad relativa (destino):</strong> Porcentaje de humedad relativa en el nivel 2. Rango: 0,00 a 100,00 %.</div>
+      </div>
+      <div class="input-box">
+        <div class="decimal-view" id="view-hr2"><span class="dec-int">53</span><span class="dec-sep">,</span><span class="dec-frac">00</span></div>
+        <input type="text" inputmode="decimal" id="var-hr2" aria-label="Humedad relativa destino">
+      </div>
+    </div>
+  </div>
+  <div class="formula-block" id="bloque-formula" title="Clic para reemplazar variables | Mantener presionado para maximizar horizontalmente">
+    <div class="formula-name">FORMULA BAROMETRICA HIPSOMETRICA (IUPAC)</div>
+    <div class="formula-viewport" id="formula-viewport">
+      <div id="expresion-formula"></div>
+    </div>
+  </div>
+</div>
+<div class="formula-modal" id="formula-modal">
+  <div class="formula-dashed-frame" id="formula-dashed-frame">
+    <div class="modal-header-bar">
+      <span>FORMULA BAROMETRICA HIPSOMETRICA (IUPAC)</span>
+      <span class="modal-close-btn" id="btn-cerrar-modal">X</span>
+    </div>
+    <div class="modal-formula-stage" id="modal-formula-stage"></div>
+  </div>
+</div>
+<div class="sim-modal" id="sim-modal">
+  <div class="sim-panel" id="sim-panel">
+    <div class="sim-panel-header">
+      <span>SIMULACION (Δ)</span>
+      <div class="sim-panel-actions">
+        <span class="modal-close-btn" id="btn-sim-rst" title="Restaurar simulación por defecto">RST</span>
+        <span class="modal-close-btn" id="btn-cerrar-sim">X</span>
+      </div>
+    </div>
+    <div class="sim-global-box">
+      <div class="sim-global-top">
+        <span>FACTOR GLOBAL</span>
+        <span class="sim-val-cian" id="lbl-factor-global">×1,00</span>
+      </div>
+      <input type="range" class="sim-slider" id="rng-global" min="0" max="5" step="0.05" value="1">
+    </div>
+    <div class="sim-list" id="sim-list"></div>
+  </div>
+</div>
+<script>
+  const DEFECTO = {
+    P1: 100.11,
+    h1: 51.00,
+    T1: 25.54,
+    HR1: 53.00,
+    h2: 114.00,
+    T2: 26.81,
+    HR2: 53.00
+  };
+  const LIMITES = {
+    P1:  { min: 10.00, max: 110.00 },
+    h1:  { min: -430.00, max: 9000.00 },
+    T1:  { min: -90.00, max: 60.00 },
+    HR1: { min: 0.00, max: 100.00 },
+    h2:  { min: -430.00, max: 9000.00 },
+    T2:  { min: -90.00, max: 60.00 },
+    HR2: { min: 0.00, max: 100.00 }
+  };
+  const PASO_DEFECTO = {
+    P1:  0.03,
+    h1:  0.20,
+    T1:  0.08,
+    HR1: 0.35,
+    h2:  0.20,
+    T2:  0.08,
+    HR2: 0.35
+  };
+  const RANGO_PASO = {
+    P1:  { max: 0.50, step: 0.01, html: 'P<sub>1</sub> [kPa]' },
+    h1:  { max: 5.00, step: 0.05, html: 'h<sub>1</sub> [m]' },
+    T1:  { max: 1.00, step: 0.01, html: 'T<sub>1</sub> [°C]' },
+    HR1: { max: 3.00, step: 0.05, html: 'HR<sub>1</sub> [%]' },
+    h2:  { max: 5.00, step: 0.05, html: 'h<sub>2</sub> [m]' },
+    T2:  { max: 1.00, step: 0.01, html: 'T<sub>2</sub> [°C]' },
+    HR2: { max: 3.00, step: 0.05, html: 'HR<sub>2</sub> [%]' }
+  };
+  let factorGlobalSim = 1.00;
+  let pasoActualSim = { ...PASO_DEFECTO };
+  let simActivaVar = { P1: true, h1: true, T1: true, HR1: true, h2: true, T2: true, HR2: true };
+  let tendenciaSim = { P1: 1, h1: 1, T1: 1, HR1: -1, h2: 1, T2: 1, HR2: -1 };
+  const inputs = {
+    P1:  document.getElementById('var-p1'),
+    h1:  document.getElementById('var-h1'),
+    T1:  document.getElementById('var-t1'),
+    HR1: document.getElementById('var-hr1'),
+    h2:  document.getElementById('var-h2'),
+    T2:  document.getElementById('var-t2'),
+    HR2: document.getElementById('var-hr2')
+  };
+  const views = {
+    P1:  document.getElementById('view-p1'),
+    h1:  document.getElementById('view-h1'),
+    T1:  document.getElementById('view-t1'),
+    HR1: document.getElementById('view-hr1'),
+    h2:  document.getElementById('view-h2'),
+    T2:  document.getElementById('view-t2'),
+    HR2: document.getElementById('view-hr2')
+  };
+  const appTitle = document.getElementById('app-title');
+  const bloqueFormula = document.getElementById('bloque-formula');
+  const formulaViewport = document.getElementById('formula-viewport');
+  const expresionFormula = document.getElementById('expresion-formula');
+  const salidaResultado = document.getElementById('resultado');
+  const btnSim = document.getElementById('btn-sim');
+  const btnRst = document.getElementById('btn-rst');
+  const btnFullscreen = document.getElementById('btn-fullscreen');
+  const iconFs = document.getElementById('icon-fs');
+  const formulaModal = document.getElementById('formula-modal');
+  const modalFormulaStage = document.getElementById('modal-formula-stage');
+  const btnCerrarModal = document.getElementById('btn-cerrar-modal');
+  const simModal = document.getElementById('sim-modal');
+  const simPanel = document.getElementById('sim-panel');
+  const btnCerrarSim = document.getElementById('btn-cerrar-sim');
+  const btnSimRst = document.getElementById('btn-sim-rst');
+  const rngGlobal = document.getElementById('rng-global');
+  const lblFactorGlobal = document.getElementById('lbl-factor-global');
+  const simList = document.getElementById('sim-list');
+  let modoNumerico = false;
+  let datos = null;
+  let pressTimerFormula = null;
+  let longPressFormula = false;
+  let pressTimerSim = null;
+  let longPressSim = false;
+  let simulando = false;
+  let timerSimulacion = null;
+  let timerSpinner = null;
+  const FRAMES_RELOJ = ['-', '\\', '|', '/', '+'];
+  let indiceFrame = 0;
+  function formatearNumeroES(num, decimales = 2) {
+    if (isNaN(num) || !isFinite(num)) return '---';
+    const redondeado = Number(num.toFixed(decimales));
+    const signo = redondeado < 0 ? '-' : '';
+    const absStr = Math.abs(redondeado).toFixed(decimales);
+    const [parteEntera, parteDecimal] = absStr.split('.');
+    const enteraConMiles = parteEntera.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return decimales > 0 ? `${signo}${enteraConMiles},${parteDecimal}` : `${signo}${enteraConMiles}`;
+  }
+  function actualizarCeldaAlineada(elementoView, textoFormateado) {
+    if (!textoFormateado.includes(',')) {
+      elementoView.innerHTML = `<span class="dec-int"></span><span class="dec-sep">${textoFormateado}</span><span class="dec-frac"></span>`;
+      return;
+    }
+    const [entero, decimal] = textoFormateado.split(',');
+    elementoView.innerHTML = `<span class="dec-int">${entero}</span><span class="dec-sep">,</span><span class="dec-frac">${decimal}</span>`;
+  }
+  function parsearNumeroES(texto) {
+    if (!texto || typeof texto !== 'string') return NaN;
+    let limpio = texto.trim().replace(/\s+/g, '');
+    if (limpio === '' || limpio === '-' || limpio === ',' || limpio === '.') return NaN;
+    if (limpio.includes(',')) {
+      limpio = limpio.replace(/\./g, '').replace(',', '.');
+    } else {
+      const partesPunto = limpio.split('.');
+      if (partesPunto.length > 2) {
+        limpio = limpio.replace(/\./g, '');
+      }
+    }
+    return Number(limpio);
+  }
+  function verificarRangoVisual(clave, input) {
+    const raw = input.value.trim();
+    const lim = LIMITES[clave];
+    const box = input.parentElement;
+    if (raw === '' || raw === '-') {
+      box.classList.remove('out-of-range');
+      return;
+    }
+    const val = parsearNumeroES(raw);
+    if (isNaN(val) || val < lim.min || val > lim.max) {
+      box.classList.add('out-of-range');
+    } else {
+      box.classList.remove('out-of-range');
+    }
+  }
+  function normalizarYValidar(clave, input) {
+    const raw = input.value.trim();
+    const lim = LIMITES[clave];
+    const box = input.parentElement;
+    const val = parsearNumeroES(raw);
+    if (raw === '' || isNaN(val)) {
+      if (input.dataset.prev !== undefined) {
+        input.value = input.dataset.prev;
+      }
+      actualizarCeldaAlineada(views[clave], input.value);
+      box.classList.remove('out-of-range');
+      return;
+    }
+    let valor = val;
+    if (valor < lim.min) valor = lim.min;
+    if (valor > lim.max) valor = lim.max;
+    const formateado = formatearNumeroES(valor, 2);
+    input.value = formateado;
+    input.dataset.prev = formateado;
+    actualizarCeldaAlineada(views[clave], formateado);
+    box.classList.remove('out-of-range');
+  }
+  function calcular() {
+    const P1  = parsearNumeroES(inputs.P1.value);
+    const h1  = parsearNumeroES(inputs.h1.value);
+    const T1  = parsearNumeroES(inputs.T1.value);
+    const HR1 = parsearNumeroES(inputs.HR1.value);
+    const h2  = parsearNumeroES(inputs.h2.value);
+    const T2  = parsearNumeroES(inputs.T2.value);
+    const HR2 = parsearNumeroES(inputs.HR2.value);
+    if ([P1, h1, T1, HR1, h2, T2, HR2].some(isNaN)) {
+      actualizarCeldaAlineada(salidaResultado, 'ERR');
+      datos = null;
+      renderizarVPAM();
+      return;
+    }
+    if (
+      P1 < LIMITES.P1.min   || P1 > LIMITES.P1.max   ||
+      h1 < LIMITES.h1.min   || h1 > LIMITES.h1.max   ||
+      T1 < LIMITES.T1.min   || T1 > LIMITES.T1.max   ||
+      HR1 < LIMITES.HR1.min || HR1 > LIMITES.HR1.max ||
+      h2 < LIMITES.h2.min   || h2 > LIMITES.h2.max   ||
+      T2 < LIMITES.T2.min   || T2 > LIMITES.T2.max   ||
+      HR2 < LIMITES.HR2.min || HR2 > LIMITES.HR2.max
+    ) {
+      actualizarCeldaAlineada(salidaResultado, 'LIM');
+      datos = null;
+      renderizarVPAM();
+      return;
+    }
+    const e1_sat = 0.6112 * Math.exp((17.67 * T1) / (T1 + 243.5));
+    const e1 = (HR1 / 100) * e1_sat;
+    const factor1 = 1 - 0.378 * (e1 / P1);
+    if (factor1 <= 0.05) {
+      actualizarCeldaAlineada(salidaResultado, 'SAT');
+      datos = null;
+      renderizarVPAM();
+      return;
+    }
+    const Tv1 = (T1 + 273.15) / factor1;
+    const P2_est = P1 * Math.exp((-9.80665 * 0.0289644 * (h2 - h1)) / (8.31446 * Tv1));
+    const e2_sat = 0.6112 * Math.exp((17.67 * T2) / (T2 + 243.5));
+    const e2 = (HR2 / 100) * e2_sat;
+    const factor2 = 1 - 0.378 * (e2 / P2_est);
+    if (factor2 <= 0.05) {
+      actualizarCeldaAlineada(salidaResultado, 'SAT');
+      datos = null;
+      renderizarVPAM();
+      return;
+    }
+    const Tv2 = (T2 + 273.15) / factor2;
+    const TvMedia = (Tv1 + Tv2) / 2;
+    const P2 = P1 * Math.exp((-9.80665 * 0.0289644 * (h2 - h1)) / (8.31446 * TvMedia));
+    const P2_str = formatearNumeroES(P2, 2);
+    actualizarCeldaAlineada(salidaResultado, P2_str);
+    datos = {
+      P1:  formatearNumeroES(P1, 2),
+      h1:  formatearNumeroES(h1, 2),
+      T1:  formatearNumeroES(T1, 2),
+      HR1: formatearNumeroES(HR1, 2),
+      h2:  formatearNumeroES(h2, 2),
+      T2:  formatearNumeroES(T2, 2),
+      HR2: formatearNumeroES(HR2, 2),
+      P2:  P2_str
+    };
+    renderizarVPAM();
+  }
+  const simRowsUI = {};
+  const simSliders = {};
+  const simLabelsVal = {};
+  const simLabelsName = {};
+  const simTrendIcons = {};
+  function actualizarFilaSimUI(clave) {
+    const activa = simActivaVar[clave];
+    const dir = tendenciaSim[clave];
+    simRowsUI[clave].classList.toggle('sim-disabled', !activa);
+    simLabelsName[clave].classList.toggle('sim-off', !activa);
+    simSliders[clave].disabled = !activa;
+    simTrendIcons[clave].textContent = activa ? (dir > 0 ? '▲' : '▼') : '■';
+  }
+  function construirMenuSimulacion() {
+    simList.innerHTML = '';
+    Object.keys(RANGO_PASO).forEach(clave => {
+      const cfg = RANGO_PASO[clave];
+      const fila = document.createElement('div');
+      fila.className = 'sim-item';
+      const lbl = document.createElement('span');
+      lbl.className = 'sim-item-label';
+      lbl.title = 'Clic: invertir tendencia ▲/▼ | Mantener: activar/desactivar variable';
+      const nameSpan = document.createElement('span');
+      nameSpan.innerHTML = cfg.html;
+      const trendSpan = document.createElement('span');
+      trendSpan.className = 'sim-trend';
+      lbl.appendChild(nameSpan);
+      lbl.appendChild(trendSpan);
+      let timerVar = null;
+      let longVar = false;
+      lbl.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        longVar = false;
+        timerVar = setTimeout(() => {
+          longVar = true;
+          simActivaVar[clave] = !simActivaVar[clave];
+          actualizarFilaSimUI(clave);
+        }, 350);
+      });
+      const cancelarVar = () => clearTimeout(timerVar);
+      lbl.addEventListener('pointerup', cancelarVar);
+      lbl.addEventListener('pointerleave', cancelarVar);
+      lbl.addEventListener('pointercancel', cancelarVar);
+      lbl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (longVar) {
+          longVar = false;
+          return;
+        }
+        if (simActivaVar[clave]) {
+          tendenciaSim[clave] *= -1;
+          actualizarFilaSimUI(clave);
+        }
+      });
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.className = 'sim-slider sim-item-slider';
+      slider.min = '0';
+      slider.max = String(cfg.max);
+      slider.step = String(cfg.step);
+      slider.value = String(pasoActualSim[clave]);
+      const valSpan = document.createElement('span');
+      valSpan.className = 'sim-item-val';
+      valSpan.textContent = `±${formatearNumeroES(pasoActualSim[clave], 2)}`;
+      slider.addEventListener('input', () => {
+        const v = parseFloat(slider.value);
+        pasoActualSim[clave] = v;
+        valSpan.textContent = `±${formatearNumeroES(v, 2)}`;
+      });
+      simRowsUI[clave] = fila;
+      simLabelsName[clave] = lbl;
+      simTrendIcons[clave] = trendSpan;
+      simSliders[clave] = slider;
+      simLabelsVal[clave] = valSpan;
+      fila.appendChild(lbl);
+      fila.appendChild(slider);
+      fila.appendChild(valSpan);
+      simList.appendChild(fila);
+      actualizarFilaSimUI(clave);
+    });
+  }
+  function actualizarUIConfigSim() {
+    rngGlobal.value = String(factorGlobalSim);
+    lblFactorGlobal.textContent = `×${formatearNumeroES(factorGlobalSim, 2)}`;
+    Object.keys(RANGO_PASO).forEach(clave => {
+      if (simSliders[clave]) {
+        simSliders[clave].value = String(pasoActualSim[clave]);
+        simLabelsVal[clave].textContent = `±${formatearNumeroES(pasoActualSim[clave], 2)}`;
+        actualizarFilaSimUI(clave);
+      }
+    });
+  }
+  rngGlobal.addEventListener('input', () => {
+    factorGlobalSim = parseFloat(rngGlobal.value);
+    lblFactorGlobal.textContent = `×${formatearNumeroES(factorGlobalSim, 2)}`;
+  });
+  btnSimRst.addEventListener('click', (e) => {
+    e.stopPropagation();
+    factorGlobalSim = 1.00;
+    pasoActualSim = { ...PASO_DEFECTO };
+    simActivaVar = { P1: true, h1: true, T1: true, HR1: true, h2: true, T2: true, HR2: true };
+    tendenciaSim = { P1: 1, h1: 1, T1: 1, HR1: -1, h2: 1, T2: 1, HR2: -1 };
+    actualizarUIConfigSim();
+  });
+  function abrirMenuSimulacion() {
+    actualizarUIConfigSim();
+    simModal.classList.add('open');
+  }
+  function cerrarMenuSimulacion() {
+    simModal.classList.remove('open');
+  }
+  btnCerrarSim.addEventListener('click', (e) => {
+    e.stopPropagation();
+    cerrarMenuSimulacion();
+  });
+  simModal.addEventListener('click', cerrarMenuSimulacion);
+  simPanel.addEventListener('click', (e) => e.stopPropagation());
+  function pasoSimulacion() {
+    Object.keys(inputs).forEach(clave => {
+      if (!simActivaVar[clave]) return;
+      const amplitudEfectiva = pasoActualSim[clave] * factorGlobalSim;
+      if (amplitudEfectiva <= 0) return;
+      let actual = parsearNumeroES(inputs[clave].value);
+      if (isNaN(actual)) actual = DEFECTO[clave];
+      if (Math.random() < 0.15) {
+        tendenciaSim[clave] *= -1;
+        if (simModal.classList.contains('open')) actualizarFilaSimUI(clave);
+      }
+      const delta = tendenciaSim[clave] * (Math.random() * amplitudEfectiva);
+      let nuevo = actual + delta;
+      const lim = LIMITES[clave];
+      if (nuevo > lim.max) {
+        nuevo = lim.max;
+        tendenciaSim[clave] = -1;
+        if (simModal.classList.contains('open')) actualizarFilaSimUI(clave);
+      } else if (nuevo < lim.min) {
+        nuevo = lim.min;
+        tendenciaSim[clave] = 1;
+        if (simModal.classList.contains('open')) actualizarFilaSimUI(clave);
+      }
+      const formateado = formatearNumeroES(nuevo, 2);
+      inputs[clave].value = formateado;
+      inputs[clave].dataset.prev = formateado;
+      actualizarCeldaAlineada(views[clave], formateado);
+      inputs[clave].parentElement.classList.remove('out-of-range');
+    });
+    calcular();
+  }
+  function iniciarSimulacion() {
+    if (simulando) return;
+    simulando = true;
+    btnSim.classList.add('sim-active');
+    btnSim.title = 'Clic: Detener | Mantener: Configurar agresividad';
+    indiceFrame = 0;
+    btnSim.textContent = FRAMES_RELOJ[indiceFrame];
+    timerSpinner = setInterval(() => {
+      indiceFrame = (indiceFrame + 1) % FRAMES_RELOJ.length;
+      btnSim.textContent = FRAMES_RELOJ[indiceFrame];
+    }, 150);
+    pasoSimulacion();
+    timerSimulacion = setInterval(pasoSimulacion, 650);
+  }
+  function detenerSimulacion() {
+    if (!simulando) return;
+    simulando = false;
+    clearInterval(timerSpinner);
+    clearInterval(timerSimulacion);
+    btnSim.classList.remove('sim-active');
+    btnSim.textContent = 'Δ';
+    btnSim.title = 'Clic: Simular | Mantener: Configurar agresividad';
+  }
+  btnSim.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    longPressSim = false;
+    pressTimerSim = setTimeout(() => {
+      longPressSim = true;
+      abrirMenuSimulacion();
+    }, 350);
+  });
+  function cancelarPressSim() {
+    clearTimeout(pressTimerSim);
+  }
+  btnSim.addEventListener('pointerup', cancelarPressSim);
+  btnSim.addEventListener('pointerleave', cancelarPressSim);
+  btnSim.addEventListener('pointercancel', cancelarPressSim);
+  btnSim.addEventListener('click', () => {
+    if (longPressSim) {
+      longPressSim = false;
+      return;
+    }
+    if (simulando) {
+      detenerSimulacion();
+    } else {
+      iniciarSimulacion();
+    }
+  });
+  function crearBloqueTv(vT, vHR, vP) {
+    const vaporHTML = `
+      <span class="vpam-frac">
+        <span class="vpam-num">${vHR}</span>
+        <span class="vpam-den"><span class="num-cian">100</span><span class="eq-unit">[%]</span></span>
+      </span>
+      &nbsp;×&nbsp;<span class="num-cian">0,6112</span><span class="eq-unit">[kPa]</span>&nbsp;×&nbsp;
+      <span class="vpam-exp-base">
+        <span class="var-sym">e</span>
+        <span class="vpam-sup">
+          <span class="vpam-frac">
+            <span class="vpam-num"><span class="num-cian">17,67</span> × ${vT}</span>
+            <span class="vpam-den">${vT} + <span class="num-cian">243,5</span><span class="eq-unit">[°C]</span></span>
+          </span>
+        </span>
+      </span>
+    `;
+    return `
+      <span class="vpam-frac">
+        <span class="vpam-num">${vT} + <span class="num-cian">273,15</span><span class="eq-unit">[K]</span></span>
+        <span class="vpam-den">
+          <span class="num-cian">1</span>&nbsp;-&nbsp;<span class="num-cian">0,378</span>&nbsp;×&nbsp;
+          <span class="vpam-frac">
+            <span class="vpam-num">${vaporHTML}</span>
+            <span class="vpam-den">${vP}</span>
+          </span>
+        </span>
+      </span>
+    `;
+  }
+  function construirHTMLFormula(idUnico) {
+    const esNum = modoNumerico && datos;
+    const vP2  = esNum ? `<span class="num-verde">${datos.P2}</span><span class="eq-unit">[kPa]</span>` : `<span class="var-sym">P<sub>2</sub></span><span class="eq-unit">[kPa]</span>`;
+    const vP1  = esNum ? `<span class="num-cian">${datos.P1}</span><span class="eq-unit">[kPa]</span>` : `<span class="var-sym">P<sub>1</sub></span><span class="eq-unit">[kPa]</span>`;
+    const vh1  = esNum ? `<span class="num-cian">${datos.h1}</span><span class="eq-unit">[m]</span>` : `<span class="var-sym">h<sub>1</sub></span><span class="eq-unit">[m]</span>`;
+    const vT1  = esNum ? `<span class="num-cian">${datos.T1}</span><span class="eq-unit">[°C]</span>` : `<span class="var-sym">T<sub>1</sub></span><span class="eq-unit">[°C]</span>`;
+    const vHR1 = esNum ? `<span class="num-cian">${datos.HR1}</span><span class="eq-unit">[%]</span>` : `<span class="var-sym">HR<sub>1</sub></span><span class="eq-unit">[%]</span>`;
+    const vh2  = esNum ? `<span class="num-cian">${datos.h2}</span><span class="eq-unit">[m]</span>` : `<span class="var-sym">h<sub>2</sub></span><span class="eq-unit">[m]</span>`;
+    const vT2  = esNum ? `<span class="num-cian">${datos.T2}</span><span class="eq-unit">[°C]</span>` : `<span class="var-sym">T<sub>2</sub></span><span class="eq-unit">[°C]</span>`;
+    const vHR2 = esNum ? `<span class="num-cian">${datos.HR2}</span><span class="eq-unit">[%]</span>` : `<span class="var-sym">HR<sub>2</sub></span><span class="eq-unit">[%]</span>`;
+    const cG = `<span class="num-cian">9,80665</span><span class="eq-unit">[m/s²]</span>`;
+    const cM = `<span class="num-cian">0,0289644</span><span class="eq-unit">[kg/mol]</span>`;
+    const cR = `<span class="num-cian">8,31446</span><span class="eq-unit">[J/(mol·K)]</span>`;
+    const Tv1HTML = crearBloqueTv(vT1, vHR1, vP1);
+    const Tv2HTML = crearBloqueTv(vT2, vHR2, vP2);
+    const TvMediaHTML = `
+      <span class="vpam-frac">
+        <span class="vpam-num">${Tv1HTML}&nbsp;+&nbsp;${Tv2HTML}</span>
+        <span class="vpam-den"><span class="num-cian">2</span></span>
+      </span>
+    `;
+    return `
+      <div class="vpam-eq" id="${idUnico}">
+        ${vP2}&nbsp;=&nbsp;${vP1}&nbsp;×&nbsp;
+        <span class="vpam-exp-base">
+          <span class="var-sym">e</span>
+          <span class="vpam-sup">
+            <span class="vpam-frac">
+              <span class="vpam-num">
+                -${cG}&nbsp;×&nbsp;${cM}&nbsp;×&nbsp;<span class="vpam-paren">${vh2}&nbsp;-&nbsp;${vh1}</span>
+              </span>
+              <span class="vpam-den">
+                ${cR}&nbsp;×&nbsp;<span class="vpam-paren-xl">${TvMediaHTML}</span>
+              </span>
+            </span>
+          </span>
+        </span>
+      </div>
+    `;
+  }
+  function renderizarVPAM() {
+    expresionFormula.innerHTML = construirHTMLFormula('vpam-eq-inner');
+    ajustarEscalaFormula();
+    if (formulaModal.classList.contains('open')) {
+      modalFormulaStage.innerHTML = construirHTMLFormula('vpam-eq-modal');
+      ajustarEscalaModal();
+    }
+  }
+  function ajustarEscalaFormula() {
+    const eq = document.getElementById('vpam-eq-inner');
+    if (!eq) return;
+    eq.style.transform = 'scale(1)';
+    formulaViewport.style.height = 'auto';
+    const maxAncho = formulaViewport.clientWidth;
+    const anchoReal = eq.scrollWidth;
+    if (anchoReal > maxAncho && maxAncho > 0) {
+      const escala = maxAncho / anchoReal;
+      eq.style.transform = `scale(${escala})`;
+      formulaViewport.style.height = `${eq.offsetHeight * escala}px`;
+    }
+  }
+  function ajustarEscalaModal() {
+    const eq = document.getElementById('vpam-eq-modal');
+    if (!eq) return;
+    eq.style.transform = 'scale(1)';
+    const rectStage = modalFormulaStage.getBoundingClientRect();
+    const esPortrait = window.innerHeight > window.innerWidth;
+    const anchoDisponible = (esPortrait ? rectStage.height : rectStage.width) * 0.95;
+    const altoDisponible = (esPortrait ? rectStage.width : rectStage.height) * 0.90;
+    const anchoReal = eq.scrollWidth;
+    const altoReal = eq.offsetHeight;
+    if (anchoReal > 0 && altoReal > 0) {
+      const escalaX = anchoDisponible / anchoReal;
+      const escalaY = altoDisponible / altoReal;
+      const escalaOptima = Math.min(escalaX, escalaY);
+      eq.style.transform = `scale(${escalaOptima})`;
+    }
+  }
+  function abrirFormulaMaximizada() {
+    formulaModal.classList.add('open');
+    modalFormulaStage.innerHTML = construirHTMLFormula('vpam-eq-modal');
+    requestAnimationFrame(ajustarEscalaModal);
+  }
+  function cerrarFormulaMaximizada() {
+    formulaModal.classList.remove('open');
+  }
+  function restaurarDefecto() {
+    detenerSimulacion();
+    Object.keys(DEFECTO).forEach(clave => {
+      const val = formatearNumeroES(DEFECTO[clave], 2);
+      inputs[clave].value = val;
+      inputs[clave].dataset.prev = val;
+      actualizarCeldaAlineada(views[clave], val);
+      inputs[clave].parentElement.classList.remove('out-of-range', 'editing');
+    });
+    calcular();
+  }
+  const varLabels = document.querySelectorAll('.var-label');
+  function cerrarTodosTooltips() {
+    varLabels.forEach(l => l.classList.remove('active'));
+    appTitle.classList.remove('active');
+  }
+  varLabels.forEach(label => {
+    label.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const yaActivo = label.classList.contains('active');
+      cerrarTodosTooltips();
+      if (!yaActivo) label.classList.add('active');
+    });
+  });
+  appTitle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const yaActivo = appTitle.classList.contains('active');
+    cerrarTodosTooltips();
+    if (!yaActivo) appTitle.classList.add('active');
+  });
+  document.addEventListener('click', cerrarTodosTooltips);
+  const SVG_MAXIMIZAR = '<path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>';
+  const SVG_MINIMIZAR = '<path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/>';
+  btnFullscreen.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement) {
+      iconFs.innerHTML = SVG_MINIMIZAR;
+      btnFullscreen.title = 'Salir de pantalla completa';
+    } else {
+      iconFs.innerHTML = SVG_MAXIMIZAR;
+      btnFullscreen.title = 'Pantalla completa';
+    }
+    setTimeout(() => {
+      ajustarEscalaFormula();
+      if (formulaModal.classList.contains('open')) ajustarEscalaModal();
+    }, 100);
+  });
+  window.addEventListener('resize', () => {
+    ajustarEscalaFormula();
+    if (formulaModal.classList.contains('open')) ajustarEscalaModal();
+  });
+  window.addEventListener('orientationchange', () => {
+    setTimeout(() => {
+      ajustarEscalaFormula();
+      if (formulaModal.classList.contains('open')) ajustarEscalaModal();
+    }, 150);
+  });
+  Object.entries(inputs).forEach(([clave, input]) => {
+    input.addEventListener('focus', () => {
+      detenerSimulacion();
+      input.parentElement.classList.add('editing');
+      if (input.value !== '') {
+        input.dataset.prev = input.value;
+        input.value = '';
+        input.parentElement.classList.remove('out-of-range');
+      }
+    });
+    input.addEventListener('blur', () => {
+      input.parentElement.classList.remove('editing');
+      normalizarYValidar(clave, input);
+      calcular();
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        input.blur();
+      }
+    });
+    input.addEventListener('input', () => {
+      input.value = input.value.replace(/[^0-9.,-]/g, '');
+      verificarRangoVisual(clave, input);
+      if (input.value.trim() !== '') {
+        calcular();
+      }
+    });
+  });
+  function iniciarPulsacionLargaFormula() {
+    longPressFormula = false;
+    pressTimerFormula = setTimeout(() => {
+      longPressFormula = true;
+      abrirFormulaMaximizada();
+    }, 350);
+  }
+  function cancelarPulsacionLargaFormula() {
+    clearTimeout(pressTimerFormula);
+  }
+  bloqueFormula.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    iniciarPulsacionLargaFormula();
+  });
+  bloqueFormula.addEventListener('pointerup', cancelarPulsacionLargaFormula);
+  bloqueFormula.addEventListener('pointerleave', cancelarPulsacionLargaFormula);
+  bloqueFormula.addEventListener('pointercancel', cancelarPulsacionLargaFormula);
+  bloqueFormula.addEventListener('click', () => {
+    if (longPressFormula) {
+      longPressFormula = false;
+      return;
+    }
+    modoNumerico = !modoNumerico;
+    renderizarVPAM();
+  });
+  modalFormulaStage.addEventListener('click', (e) => {
+    e.stopPropagation();
+    modoNumerico = !modoNumerico;
+    renderizarVPAM();
+  });
+  btnCerrarModal.addEventListener('click', (e) => {
+    e.stopPropagation();
+    cerrarFormulaMaximizada();
+  });
+  formulaModal.addEventListener('click', cerrarFormulaMaximizada);
+  btnRst.addEventListener('click', restaurarDefecto);
+  construirMenuSimulacion();
+  restaurarDefecto();
+</script>
+<!-- Cargar módulo autónomo de bloqueo de suspensión en pantalla completa (opcional) -->
+<script src="fullscreen-wakelock.js" defer></script>
+</body>
+</html>

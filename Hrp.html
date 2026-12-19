@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora Psicrométrica SI - Incertidumbre y Exportación</title>
+  
+  <div hidden>GNU GPL3, Generado con IA €(º_º)3</div hidden>
+  <style>
+    :root {
+      --bg-main: #0d1117;
+      --bg-panel: #161b22;
+      --bg-card: #21262d;
+      --border-color: #30363d;
+      --text-primary: #c9d1d9;
+      --text-secondary: #8b949e;
+      --accent: #58a6ff;
+      --accent-hover: #79c0ff;
+      --error-bg: rgba(248, 81, 73, 0.15);
+      --error-border: #f85149;
+      --error-text: #ff7b72;
+      --success-text: #3fb950;
+      --modal-backdrop: rgba(1, 4, 9, 0.8);
+    }
+    [data-theme="light"] {
+      --bg-main: #f6f8fa;
+      --bg-panel: #ffffff;
+      --bg-card: #f0f3f6;
+      --border-color: #d0d7de;
+      --text-primary: #1f2328;
+      --text-secondary: #656d76;
+      --accent: #0969da;
+      --accent-hover: #0550ae;
+      --error-bg: rgba(207, 34, 46, 0.1);
+      --error-border: #cf222e;
+      --error-text: #cf222e;
+      --success-text: #1a7f37;
+      --modal-backdrop: rgba(31, 35, 40, 0.6);
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+      font-weight: 400;
+      font-variant-numeric: slashed-zero tabular-nums;
+      font-feature-settings: "zero" 1, "tnum" 1;
+    }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.2s, color 0.2s;
+    }
+    header {
+      height: 6.5vh;
+      min-height: 46px;
+      padding: 0 1.5vw;
+      background-color: var(--bg-panel);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 {
+      font-size: clamp(0.9rem, 1.25vw, 1.2rem);
+      color: var(--accent);
+      letter-spacing: -0.5px;
+    }
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.6vw;
+    }
+    .badge {
+      font-size: clamp(0.68rem, 0.8vw, 0.8rem);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+    }
+    button.btn {
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      padding: 0.35rem 0.75rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: clamp(0.72rem, 0.85vw, 0.85rem);
+      transition: all 0.15s;
+    }
+    button.btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    button.btn-primary {
+      background-color: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button.btn-primary:hover {
+      background-color: var(--accent-hover);
+      color: #ffffff;
+    }
+    main {
+      height: 93.5vh;
+      width: 100vw;
+      padding: 1.2vh 1.2vw;
+      display: grid;
+      grid-template-columns: 32% 68%;
+      gap: 1.2vw;
+    }
+    section.panel {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 1.2vh 1.2vw;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      overflow: hidden;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.6vh;
+      margin-bottom: 0.8vh;
+    }
+    .panel-title {
+      font-size: clamp(0.8rem, 1vw, 0.98rem);
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .input-row {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 0.6vw;
+      margin-bottom: 1vh;
+    }
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3vh;
+    }
+    .input-group label {
+      font-size: clamp(0.7rem, 0.82vw, 0.82rem);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .input-wrapper {
+      display: flex;
+      align-items: center;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 0 0.5vw;
+    }
+    .input-wrapper:focus-within {
+      border-color: var(--accent);
+    }
+    .input-wrapper input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-size: clamp(0.88rem, 1.1vw, 1.08rem);
+      padding: 0.65vh 0;
+      outline: none;
+    }
+    .input-wrapper span.unit {
+      color: var(--text-secondary);
+      font-size: clamp(0.7rem, 0.82vw, 0.82rem);
+      padding-left: 0.35vw;
+    }
+    .export-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5vw;
+      margin-top: 0.6vh;
+    }
+    #status-box {
+      padding: 0.7vh 0.8vw;
+      border-radius: 4px;
+      font-size: clamp(0.68rem, 0.8vw, 0.8rem);
+      line-height: 1.35;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-card);
+      color: var(--success-text);
+      min-height: 6.5vh;
+      display: flex;
+      align-items: center;
+    }
+    #status-box.error {
+      background-color: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error-text);
+    }
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 1vh 0.9vw;
+      height: 100%;
+    }
+    .metric-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 5px;
+      padding: 1vh 0.9vw;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .metric-label {
+      font-size: clamp(0.7rem, 0.85vw, 0.85rem);
+      color: var(--text-secondary);
+    }
+    .metric-value {
+      font-size: clamp(1.1rem, 1.65vw, 1.75rem);
+      color: var(--text-primary);
+      margin: 0.4vh 0;
+    }
+    .metric-range {
+      font-size: clamp(0.66rem, 0.78vw, 0.78rem);
+      color: var(--accent);
+      background-color: var(--bg-panel);
+      padding: 0.25rem 0.45rem;
+      border-radius: 3px;
+      border: 1px solid var(--border-color);
+    }
+    .metric-sub {
+      font-size: clamp(0.65rem, 0.75vw, 0.75rem);
+      color: var(--text-secondary);
+      margin-top: 0.3vh;
+    }
+    /* MODAL DE CÁLCULOS */
+    dialog#calc-modal {
+      margin: auto;
+      width: 82vw;
+      max-width: 1050px;
+      height: 84vh;
+      background-color: var(--bg-panel);
+      color: var(--text-primary);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 0;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+    }
+    dialog#calc-modal::backdrop {
+      background-color: var(--modal-backdrop);
+      backdrop-filter: blur(2px);
+    }
+    .modal-container {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .modal-header {
+      padding: 1.2vh 1.5vw;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: var(--bg-card);
+    }
+    .modal-header h2 {
+      font-size: 1rem;
+      color: var(--accent);
+    }
+    .modal-body {
+      padding: 1.5vh 1.5vw;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2vh;
+      font-size: 0.84rem;
+      line-height: 1.45;
+    }
+    .step-card {
+      background-color: var(--bg-card);
+      border-left: 3px solid var(--accent);
+      padding: 1vh 1vw;
+      border-radius: 0 4px 4px 0;
+    }
+    .step-title {
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 0.3vh;
+    }
+    .step-formula {
+      color: var(--text-secondary);
+      margin-bottom: 0.3vh;
+    }
+    .step-sub {
+      color: var(--text-primary);
+      background-color: var(--bg-panel);
+      padding: 0.45rem 0.6rem;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+    }
+    @media (max-width: 950px) {
+      main {
+        grid-template-columns: 1fr;
+        grid-template-rows: 42% 58%;
+      }
+      .results-grid {
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(4, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>PSICROMETRÍA SI // ASHRAE-101.325 kPa</h1>
+    <div class="header-controls">
+      <span class="badge">SISTEMA INTERNACIONAL (SI)</span>
+      <button id="open-calc-btn" class="btn btn-primary" type="button">CÁLCULOS [ƒx]</button>
+      <button id="theme-toggle" class="btn" type="button" aria-label="Cambiar tema">MODO CLARO [☀]</button>
+    </div>
+  </header>
+  <main>
+    <!-- PANEL IZQUIERDO: PARÁMETROS, ERROR Y EXPORTACIÓN -->
+    <section class="panel">
+      <div>
+        <div class="panel-header">
+          <div class="panel-title">01. Parámetros e Incertidumbre</div>
+        </div>
+        <!-- Bulbo Seco + Error -->
+        <div class="input-row">
+          <div class="input-group">
+            <label for="tbs">Bulbo Seco (Tbs)</label>
+            <div class="input-wrapper">
+              <input type="number" id="tbs" value="24.9" step="0.1" min="-50" max="100">
+              <span class="unit">°C</span>
+            </div>
+          </div>
+          <div class="input-group">
+            <label for="err-tbs">Error Tbs (±)</label>
+            <div class="input-wrapper">
+              <input type="number" id="err-tbs" value="2.0" step="0.1" min="0" max="50">
+              <span class="unit">%</span>
+            </div>
+          </div>
+        </div>
+        <!-- Bulbo Húmedo + Error -->
+        <div class="input-row">
+          <div class="input-group">
+            <label for="tbh">Bulbo Húmedo (Tbh)</label>
+            <div class="input-wrapper">
+              <input type="number" id="tbh" value="20.5" step="0.1" min="-50" max="100">
+              <span class="unit">°C</span>
+            </div>
+          </div>
+          <div class="input-group">
+            <label for="err-tbh">Error Tbh (±)</label>
+            <div class="input-wrapper">
+              <input type="number" id="err-tbh" value="2.0" step="0.1" min="0" max="50">
+              <span class="unit">%</span>
+            </div>
+          </div>
+        </div>
+        <!-- Presión Atmosférica -->
+        <div class="input-group" style="margin-bottom: 1.2vh;">
+          <label for="patm">Presión Atmosférica (P)</label>
+          <div class="input-wrapper">
+            <input type="number" id="patm" value="101.325" step="0.1" min="10" max="500">
+            <span class="unit">kPa</span>
+          </div>
+        </div>
+        <!-- Exportación de Datos -->
+        <div class="panel-header" style="margin-top: 1vh;">
+          <div class="panel-title">02. Exportar Resultados</div>
+        </div>
+        <div class="export-bar">
+          <button id="export-txt" class="btn" type="button">TXT [.txt]</button>
+          <button id="export-csv" class="btn" type="button">CSV [ ; ]</button>
+          <button id="export-json" class="btn" type="button">JSON [.json]</button>
+        </div>
+      </div>
+      <div>
+        <div class="panel-header">
+          <div class="panel-title">Estado del Sistema</div>
+        </div>
+        <div id="status-box">OK: Datos termodinámicamente válidos.</div>
+      </div>
+    </section>
+    <!-- PANEL DERECHO: PROPIEDADES CALCULADAS Y RANGOS DE ERROR -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">03. Propiedades Psicrométricas (Nominal e Intervalo de Error)</div>
+      </div>
+      <div class="results-grid">
+        <div class="metric-card">
+          <div class="metric-label">Humedad Relativa (HR)</div>
+          <div class="metric-value" id="res-hr">--</div>
+          <div class="metric-range" id="rng-hr">Rango: --</div>
+          <div class="metric-sub">% [0 - 100]</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Punto de Rocío (Tpr)</div>
+          <div class="metric-value" id="res-tpr">--</div>
+          <div class="metric-range" id="rng-tpr">Rango: --</div>
+          <div class="metric-sub">°C (Saturación)</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Razón de Humedad (W)</div>
+          <div class="metric-value" id="res-w">--</div>
+          <div class="metric-range" id="rng-w">Rango: --</div>
+          <div class="metric-sub">g_vapor / kg_aire_seco</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Entalpía Específica (h)</div>
+          <div class="metric-value" id="res-h">--</div>
+          <div class="metric-range" id="rng-h">Rango: --</div>
+          <div class="metric-sub">kJ / kg_aire_seco</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Volumen Específico (v)</div>
+          <div class="metric-value" id="res-v">--</div>
+          <div class="metric-range" id="rng-v">Rango: --</div>
+          <div class="metric-sub">m³ / kg_aire_seco</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Presión Vapor Actual (Pv)</div>
+          <div class="metric-value" id="res-pv">--</div>
+          <div class="metric-range" id="rng-pv">Rango: --</div>
+          <div class="metric-sub">kPa (SI)</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Presión Saturación (Pvs)</div>
+          <div class="metric-value" id="res-pvs">--</div>
+          <div class="metric-range" id="rng-pvs">Rango: --</div>
+          <div class="metric-sub">kPa (a Tbs)</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Depresión Psicrométrica</div>
+          <div class="metric-value" id="res-dep">--</div>
+          <div class="metric-range" id="rng-dep">Rango: --</div>
+          <div class="metric-sub">°C (Tbs - Tbh)</div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <!-- MODAL DE CÁLCULOS DETALLADOS PARA VERIFICACIÓN MANUAL -->
+  <dialog id="calc-modal">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h2>MEMORIA DE CÁLCULO PASO A PASO (SISTEMA INTERNACIONAL)</h2>
+        <button id="close-calc-btn" class="btn" type="button">CERRAR [ESC]</button>
+      </div>
+      <div class="modal-body" id="calc-steps-container">
+        <!-- Se rellena dinámicamente con las fórmulas y valores reales -->
+      </div>
+    </div>
+  </dialog>
+  <script>
+    (function() {
+      "use strict";
+      const htmlEl = document.documentElement,
+            themeBtn = document.getElementById("theme-toggle"),
+            openCalcBtn = document.getElementById("open-calc-btn"),
+            closeCalcBtn = document.getElementById("close-calc-btn"),
+            calcModal = document.getElementById("calc-modal"),
+            calcStepsContainer = document.getElementById("calc-steps-container"),
+            statusBox = document.getElementById("status-box");
+      const inputs = {
+        tbs: document.getElementById("tbs"),
+        errTbs: document.getElementById("err-tbs"),
+        tbh: document.getElementById("tbh"),
+        errTbh: document.getElementById("err-tbh"),
+        patm: document.getElementById("patm")
+      };
+      const outputs = {
+        hr: document.getElementById("res-hr"),
+        tpr: document.getElementById("res-tpr"),
+        w: document.getElementById("res-w"),
+        h: document.getElementById("res-h"),
+        v: document.getElementById("res-v"),
+        pv: document.getElementById("res-pv"),
+        pvs: document.getElementById("res-pvs"),
+        dep: document.getElementById("res-dep")
+      };
+      const ranges = {
+        hr: document.getElementById("rng-hr"),
+        tpr: document.getElementById("rng-tpr"),
+        w: document.getElementById("rng-w"),
+        h: document.getElementById("rng-h"),
+        v: document.getElementById("rng-v"),
+        pv: document.getElementById("rng-pv"),
+        pvs: document.getElementById("rng-pvs"),
+        dep: document.getElementById("rng-dep")
+      };
+      let lastState = null;
+      // Cambio de tema
+      themeBtn.addEventListener("click", () => {
+        const isDark = htmlEl.getAttribute("data-theme") === "dark";
+        htmlEl.setAttribute("data-theme", isDark ? "light" : "dark");
+        themeBtn.textContent = isDark ? "MODO OSCURO [☾]" : "MODO CLARO [☀]";
+      });
+      // Modal de cálculos
+      openCalcBtn.addEventListener("click", () => {
+        if (!lastState) return;
+        renderCalcModal(lastState);
+        calcModal.showModal();
+      });
+      closeCalcBtn.addEventListener("click", () => calcModal.close());
+      calcModal.addEventListener("click", (e) => {
+        if (e.target === calcModal) calcModal.close();
+      });
+      // Ecuación Magnus-Tetens (kPa)
+      function calcPvs(T) {
+        return T >= 0
+          ? 0.61078 * Math.exp((17.27 * T) / (T + 237.3))
+          : 0.61078 * Math.exp((21.875 * T) / (T + 265.5));
+      }
+      // Núcleo de cálculo psicrométrico puntual (SI)
+      function computePoint(Tbs, Tbh, P) {
+        if (Tbh > Tbs) return { error: "Tbh no puede superar a Tbs." };
+        const Pvs_tbs = calcPvs(Tbs);
+        const Pvs_tbh = calcPvs(Tbh);
+        const A = 0.000662 * (1 + 0.00115 * Tbh);
+        const Pv = Pvs_tbh - A * P * (Tbs - Tbh);
+        if (Pv <= 0) return { error: "Aire extremadamente seco: Pv <= 0 kPa." };
+        if (Pv >= P) return { error: "Pv supera la presión atmosférica total." };
+        const HR = Math.max(0, Math.min(100, (Pv / Pvs_tbs) * 100));
+        const W = 0.62198 * (Pv / (P - Pv));
+        const alpha = Math.log(Pv / 0.61078);
+        const Tpr = (237.3 * alpha) / (17.27 - alpha);
+        const h = 1.006 * Tbs + W * (2501 + 1.86 * Tbs);
+        const v = (0.287042 * (Tbs + 273.15) * (1 + 1.6078 * W)) / P;
+        const dep = Tbs - Tbh;
+        return {
+          Tbs, Tbh, P, Pvs_tbs, Pvs_tbh, A, Pv, HR, W, alpha, Tpr, h, v, dep
+        };
+      }
+      function clearOutputs(errorMsg) {
+        lastState = null;
+        statusBox.textContent = "ERROR: " + errorMsg;
+        statusBox.classList.add("error");
+        for (const key in outputs) {
+          outputs[key].textContent = "---";
+          ranges[key].textContent = "Rango: ---";
+        }
+      }
+      function calculateAll() {
+        try {
+          const Tbs = parseFloat(inputs.tbs.value);
+          const errTbsPct = parseFloat(inputs.errTbs.value);
+          const Tbh = parseFloat(inputs.tbh.value);
+          const errTbhPct = parseFloat(inputs.errTbh.value);
+          const P = parseFloat(inputs.patm.value);
+          if ([Tbs, errTbsPct, Tbh, errTbhPct, P].some(val => !Number.isFinite(val))) {
+            clearOutputs("Complete todos los campos con valores numéricos.");
+            return;
+          }
+          if (P <= 5 || P > 1000) {
+            clearOutputs("Presión fuera de rango operativo (5 - 1000 kPa).");
+            return;
+          }
+          if (Tbs < -60 || Tbs > 120 || Tbh < -60 || Tbh > 120) {
+            clearOutputs("Temperatura fuera de rango operativo (-60°C a 120°C).");
+            return;
+          }
+          if (errTbsPct < 0 || errTbhPct < 0 || errTbsPct > 50 || errTbhPct > 50) {
+            clearOutputs("Porcentaje de error fuera de rango (0% - 50%).");
+            return;
+          }
+          // 1. Cálculo Nominal
+          const nom = computePoint(Tbs, Tbh, P);
+          if (nom.error) {
+            clearOutputs("Físicamente imposible (Nominal): " + nom.error);
+            return;
+          }
+          // 2. Propagación de Incertidumbre (4 combinaciones extremas de sensores)
+          const dTbs = Math.abs(Tbs) * (errTbsPct / 100);
+          const dTbh = Math.abs(Tbh) * (errTbhPct / 100);
+          const corners = [
+            computePoint(Tbs - dTbs, Tbh - dTbh, P),
+            computePoint(Tbs - dTbs, Tbh + dTbh, P),
+            computePoint(Tbs + dTbs, Tbh - dTbh, P),
+            computePoint(Tbs + dTbs, Tbh + dTbh, P)
+          ].filter(res => !res.error);
+          if (corners.length === 0) {
+            clearOutputs("El margen de error produce estados físicamente inválidos (Tbh > Tbs o Pv <= 0).");
+            return;
+          }
+          const getMinMax = (prop) => {
+            const vals = corners.map(c => c[prop]).concat(nom[prop]);
+            return { min: Math.min(...vals), max: Math.max(...vals) };
+          };
+          const bounds = {
+            hr: getMinMax("HR"),
+            tpr: getMinMax("Tpr"),
+            w: getMinMax("W"),
+            h: getMinMax("h"),
+            v: getMinMax("v"),
+            pv: getMinMax("Pv"),
+            pvs: getMinMax("Pvs_tbs"),
+            dep: getMinMax("dep")
+          };
+          lastState = {
+            timestamp: new Date().toISOString(),
+            inputs: { Tbs, errTbsPct, dTbs, Tbh, errTbhPct, dTbh, P },
+            nominal: nom,
+            bounds
+          };
+          // Actualizar UI
+          statusBox.textContent = corners.length < 4
+            ? "AVISO: Cálculo válido. Algunos extremos del error superan la saturación (HR 100%) y fueron acotados."
+            : "OK: Cálculo nominal y propagación de error convergentes (SI).";
+          statusBox.classList.remove("error");
+          outputs.hr.textContent = nom.HR.toFixed(2) + " %";
+          ranges.hr.textContent = `[${bounds.hr.min.toFixed(2)} — ${bounds.hr.max.toFixed(2)}] %`;
+          outputs.tpr.textContent = nom.Tpr.toFixed(2) + " °C";
+          ranges.tpr.textContent = `[${bounds.tpr.min.toFixed(2)} — ${bounds.tpr.max.toFixed(2)}] °C`;
+          outputs.w.textContent = (nom.W * 1000).toFixed(3);
+          ranges.w.textContent = `[${(bounds.w.min * 1000).toFixed(3)} — ${(bounds.w.max * 1000).toFixed(3)}] g/kg`;
+          outputs.h.textContent = nom.h.toFixed(2);
+          ranges.h.textContent = `[${bounds.h.min.toFixed(2)} — ${bounds.h.max.toFixed(2)}] kJ/kg`;
+          outputs.v.textContent = nom.v.toFixed(4);
+          ranges.v.textContent = `[${bounds.v.min.toFixed(4)} — ${bounds.v.max.toFixed(4)}] m³/kg`;
+          outputs.pv.textContent = nom.Pv.toFixed(3);
+          ranges.pv.textContent = `[${bounds.pv.min.toFixed(3)} — ${bounds.pv.max.toFixed(3)}] kPa`;
+          outputs.pvs.textContent = nom.Pvs_tbs.toFixed(3);
+          ranges.pvs.textContent = `[${bounds.pvs.min.toFixed(3)} — ${bounds.pvs.max.toFixed(3)}] kPa`;
+          outputs.dep.textContent = nom.dep.toFixed(2) + " °C";
+          ranges.dep.textContent = `[${bounds.dep.min.toFixed(2)} — ${bounds.dep.max.toFixed(2)}] °C`;
+        } catch (err) {
+          clearOutputs("Error interno controlado: " + err.message);
+        }
+      }
+      // Renderizado de Memoria de Cálculo con valores reales
+      function renderCalcModal(state) {
+        const { inputs: inp, nominal: n, bounds: b } = state;
+        const steps = [
+          {
+            title: "0. Incertidumbre Instrumental de Entrada (SI)",
+            formula: "ΔT = |T| · (Error% / 100)",
+            sub: `Tbs = ${inp.Tbs.toFixed(2)} ± ${inp.dTbs.toFixed(3)} °C [${(inp.Tbs - inp.dTbs).toFixed(2)} a ${(inp.Tbs + inp.dTbs).toFixed(2)} °C] | Tbh = ${inp.Tbh.toFixed(2)} ± ${inp.dTbh.toFixed(3)} °C [${(inp.Tbh - inp.dTbh).toFixed(2)} a ${(inp.Tbh + inp.dTbh).toFixed(2)} °C]`
+          },
+          {
+            title: "1. Presión de Vapor de Saturación - Magnus-Tetens (kPa)",
+            formula: n.Tbs >= 0
+              ? "Pvs(T) = 0.61078 · exp((17.27 · T) / (T + 237.3))"
+              : "Pvs(T) = 0.61078 · exp((21.875 · T) / (T + 265.5))",
+            sub: `Pvs(Tbs = ${n.Tbs.toFixed(2)}°C) = ${n.Pvs_tbs.toFixed(4)} kPa  |  Pvs(Tbh = ${n.Tbh.toFixed(2)}°C) = ${n.Pvs_tbh.toFixed(4)} kPa`
+          },
+          {
+            title: "2. Presión Parcial de Vapor Actual - Ecuación de Ferrel (kPa)",
+            formula: "A = 0.000662 · (1 + 0.00115 · Tbh)   ;   Pv = Pvs(Tbh) - A · P · (Tbs - Tbh)",
+            sub: `A = 0.000662 · (1 + 0.00115 · ${n.Tbh.toFixed(2)}) = ${n.A.toFixed(8)} °C⁻¹  →  Pv = ${n.Pvs_tbh.toFixed(4)} - (${n.A.toFixed(8)} · ${n.P.toFixed(3)} · ${n.dep.toFixed(2)}) = ${n.Pv.toFixed(4)} kPa`
+          },
+          {
+            title: "3. Humedad Relativa (HR)",
+            formula: "HR = (Pv / Pvs(Tbs)) · 100 [%]",
+            sub: `HR = (${n.Pv.toFixed(4)} / ${n.Pvs_tbs.toFixed(4)}) · 100 = ${n.HR.toFixed(2)} %   (Intervalo error: ${b.hr.min.toFixed(2)}% a ${b.hr.max.toFixed(2)}%)`
+          },
+          {
+            title: "4. Razón de Humedad / Humedad Absoluta (W)",
+            formula: "W = 0.62198 · Pv / (P - Pv) [kg_vapor / kg_aire_seco]",
+            sub: `W = 0.62198 · ${n.Pv.toFixed(4)} / (${n.P.toFixed(3)} - ${n.Pv.toFixed(4)}) = ${n.W.toFixed(6)} kg/kg  (${(n.W * 1000).toFixed(3)} g/kg)`
+          },
+          {
+            title: "5. Temperatura de Punto de Rocío (Tpr)",
+            formula: "α = ln(Pv / 0.61078)   ;   Tpr = (237.3 · α) / (17.27 - α) [°C]",
+            sub: `α = ln(${n.Pv.toFixed(4)} / 0.61078) = ${n.alpha.toFixed(5)}  →  Tpr = (237.3 · ${n.alpha.toFixed(5)}) / (17.27 - ${n.alpha.toFixed(5)}) = ${n.Tpr.toFixed(2)} °C`
+          },
+          {
+            title: "6. Entalpía Específica del Aire Húmedo (h)",
+            formula: "h = 1.006 · Tbs + W · (2501 + 1.86 · Tbs) [kJ / kg_aire_seco]",
+            sub: `h = 1.006 · ${n.Tbs.toFixed(2)} + ${n.W.toFixed(6)} · (2501 + 1.86 · ${n.Tbs.toFixed(2)}) = ${n.h.toFixed(2)} kJ/kg`
+          },
+          {
+            title: "7. Volumen Específico (v)",
+            formula: "v = 0.287042 · (Tbs + 273.15) · (1 + 1.6078 · W) / P [m³ / kg_aire_seco]",
+            sub: `v = 0.287042 · (${n.Tbs.toFixed(2)} + 273.15) · (1 + 1.6078 · ${n.W.toFixed(6)}) / ${n.P.toFixed(3)} = ${n.v.toFixed(4)} m³/kg`
+          }
+        ];
+        calcStepsContainer.innerHTML = steps.map(s => `
+          <div class="step-card">
+            <div class="step-title">${s.title}</div>
+            <div class="step-formula">Fórmula: ${s.formula}</div>
+            <div class="step-sub">${s.sub}</div>
+          </div>
+        `).join("");
+      }
+      // Funciones de Exportación
+      function downloadFile(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+      document.getElementById("export-txt").addEventListener("click", () => {
+        if (!lastState) return;
+        const { inputs: i, nominal: n, bounds: b, timestamp } = lastState;
+        const txt = [
+          "REPORTE PSICROMÉTRICO - SISTEMA INTERNACIONAL (SI)",
+          `Fecha/Hora: ${timestamp}`,
+          "------------------------------------------------------------",
+          "1. PARÁMETROS DE ENTRADA E INCERTIDUMBRE",
+          `Bulbo Seco (Tbs)      : ${i.Tbs.toFixed(2)} °C  (±${i.errTbsPct}% -> ±${i.dTbs.toFixed(3)} °C)`,
+          `Bulbo Húmedo (Tbh)    : ${i.Tbh.toFixed(2)} °C  (±${i.errTbhPct}% -> ±${i.dTbh.toFixed(3)} °C)`,
+          `Presión Atmosférica   : ${i.P.toFixed(3)} kPa`,
+          "------------------------------------------------------------",
+          "2. PROPIEDADES CALCULADAS [NOMINAL | MÍNIMO | MÁXIMO]",
+          `Humedad Relativa (HR) : ${n.HR.toFixed(2)} %      | [${b.hr.min.toFixed(2)} - ${b.hr.max.toFixed(2)}] %`,
+          `Punto de Rocío (Tpr)  : ${n.Tpr.toFixed(2)} °C     | [${b.tpr.min.toFixed(2)} - ${b.tpr.max.toFixed(2)}] °C`,
+          `Razón Humedad (W)     : ${(n.W * 1000).toFixed(3)} g/kg   | [${(b.w.min * 1000).toFixed(3)} - ${(b.w.max * 1000).toFixed(3)}] g/kg`,
+          `Entalpía Específica(h): ${n.h.toFixed(2)} kJ/kg  | [${b.h.min.toFixed(2)} - ${b.h.max.toFixed(2)}] kJ/kg`,
+          `Volumen Específico (v): ${n.v.toFixed(4)} m³/kg  | [${b.v.min.toFixed(4)} - ${b.v.max.toFixed(4)}] m³/kg`,
+          `Presión Vapor (Pv)    : ${n.Pv.toFixed(3)} kPa    | [${b.pv.min.toFixed(3)} - ${b.pv.max.toFixed(3)}] kPa`,
+          `Presión Saturación    : ${n.Pvs_tbs.toFixed(3)} kPa    | [${b.pvs.min.toFixed(3)} - ${b.pvs.max.toFixed(3)}] kPa`,
+          `Depresión Psicrom.    : ${n.dep.toFixed(2)} °C     | [${b.dep.min.toFixed(2)} - ${b.dep.max.toFixed(2)}] °C`
+        ].join("\n");
+        downloadFile(txt, "psicrometria_si.txt", "text/plain;charset=utf-8");
+      });
+      document.getElementById("export-csv").addEventListener("click", () => {
+        if (!lastState) return;
+        const { inputs: i, nominal: n, bounds: b, timestamp } = lastState;
+        const rows = [
+          ["Parametro", "Valor_Nominal", "Minimo_Error", "Maximo_Error", "Unidad_SI"],
+          ["Fecha_ISO", timestamp, "", "", "ISO-8601"],
+          ["Temperatura_Bulbo_Seco_Tbs", i.Tbs.toFixed(2), (i.Tbs - i.dTbs).toFixed(3), (i.Tbs + i.dTbs).toFixed(3), "°C"],
+          ["Temperatura_Bulbo_Humedo_Tbh", i.Tbh.toFixed(2), (i.Tbh - i.dTbh).toFixed(3), (i.Tbh + i.dTbh).toFixed(3), "°C"],
+          ["Presion_Atmosferica_P", i.P.toFixed(3), i.P.toFixed(3), i.P.toFixed(3), "kPa"],
+          ["Humedad_Relativa_HR", n.HR.toFixed(2), b.hr.min.toFixed(2), b.hr.max.toFixed(2), "%"],
+          ["Punto_de_Rocio_Tpr", n.Tpr.toFixed(2), b.tpr.min.toFixed(2), b.tpr.max.toFixed(2), "°C"],
+          ["Razon_de_Humedad_W", (n.W * 1000).toFixed(3), (b.w.min * 1000).toFixed(3), (b.w.max * 1000).toFixed(3), "g/kg_as"],
+          ["Entalpia_Especifica_h", n.h.toFixed(2), b.h.min.toFixed(2), b.h.max.toFixed(2), "kJ/kg_as"],
+          ["Volumen_Especifico_v", n.v.toFixed(4), b.v.min.toFixed(4), b.v.max.toFixed(4), "m3/kg_as"],
+          ["Presion_Vapor_Actual_Pv", n.Pv.toFixed(3), b.pv.min.toFixed(3), b.pv.max.toFixed(3), "kPa"],
+          ["Presion_Saturacion_Pvs", n.Pvs_tbs.toFixed(3), b.pvs.min.toFixed(3), b.pvs.max.toFixed(3), "kPa"],
+          ["Depresion_Psicrometrica", n.dep.toFixed(2), b.dep.min.toFixed(2), b.dep.max.toFixed(2), "°C"]
+        ];
+        const csvContent = "\uFEFF" + rows.map(r => r.join(";")).join("\n");
+        downloadFile(csvContent, "psicrometria_si.csv", "text/csv;charset=utf-8");
+      });
+      document.getElementById("export-json").addEventListener("click", () => {
+        if (!lastState) return;
+        const jsonContent = JSON.stringify(lastState, null, 2);
+        downloadFile(jsonContent, "psicrometria_si.json", "application/json;charset=utf-8");
+      });
+      Object.values(inputs).forEach(input => {
+        input.addEventListener("input", calculateAll);
+        input.addEventListener("change", calculateAll);
+      });
+      calculateAll();
+    })();
+  </script>
+  <!-- Cargar módulo autónomo de bloqueo de suspensión en pantalla completa (opcional) -->
+	<script src="fullscreen-wakelock.js" defer></script>
+</body>
+</html>

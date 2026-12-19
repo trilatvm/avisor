@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>Distribución Normal</title>
+  <div hidden>GNU GPL3, Generado con IA €(º_º)3</div hidden>
+  <style>
+    :root { --bg:#0b0f19; --lbl:#ec4899; --val:#fb923c; --inp:#facc15; --ph:rgba(250,204,21,.35); --mbg:rgba(11,15,25,.9); --mtxt:#22d3ee; }
+    body.light { --bg:#f8fafc; --lbl:#db2777; --val:#ea580c; --inp:#ca8a04; --ph:rgba(202,138,4,.35); --mbg:rgba(248,250,252,.9); --mtxt:#0284c7; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:monospace; user-select:none; }
+    body { width:100vw; height:100vh; height:100dvh; overflow:hidden; background:var(--bg); display:grid; grid-template-rows:3.4fr 1fr; padding:2vmin 3vmin; }
+    .top-bar { position:fixed; top:2vmin; left:2vmin; z-index:10; display:flex; gap:1.5vmin; align-items:center; }
+    .tbtn { width:34px; height:34px; border-radius:50%; border:none; background:rgba(128,128,128,.16); color:var(--val); font-size:15px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+    .tbtn:active { transform:scale(.9); }
+    #toast { font-size:.75rem; color:var(--mtxt); opacity:0; transition:opacity .3s; pointer-events:none; }
+    #toast.show { opacity:1; }
+    main { display:grid; grid-template-columns:1fr 2.6fr 1fr; align-items:center; height:100%; padding-top:3vmin; }
+    .col { display:flex; flex-direction:column; justify-content:space-evenly; height:88%; }
+    .izq { align-items:flex-start; }
+    .der { align-items:flex-end; }
+    .item { display:flex; flex-direction:column; cursor:pointer; padding:.6vmin; }
+    .der .item { align-items:flex-end; }
+    .lbl { font-size:clamp(.65rem,1.25vmin,.82rem); color:var(--lbl); }
+    .num { font-size:clamp(1rem,2.3vmin,1.55rem); font-weight:700; color:var(--val); }
+    canvas { width:100%; height:100%; display:block; }
+    footer { display:grid; grid-template-columns:auto 1fr auto; align-items:center; }
+    .btn { width:clamp(42px,6.5vmin,54px); height:clamp(42px,6.5vmin,54px); border:none; border-radius:10px; color:#fff; font-size:1.5rem; font-weight:700; cursor:pointer; }
+    #menos { background:#ef4444; }
+    #mas { background:#10b981; }
+    input[type="number"] { width:85%; margin:auto; background:none; border:none; outline:none; text-align:center; font-size:clamp(1.5rem,4vmin,2.5rem); font-weight:700; color:var(--inp); user-select:text; }
+    input::placeholder { color:var(--ph); }
+    input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { -webkit-appearance:none; }
+    #modal { position:fixed; inset:0; background:var(--mbg); backdrop-filter:blur(5px); z-index:99; display:none; flex-direction:column; align-items:center; justify-content:center; padding:5vmin; color:var(--mtxt); text-align:center; }
+    #modal.on { display:flex; }
+    #mtit { font-size:clamp(1.1rem,2.8vmin,1.8rem); font-weight:700; margin-bottom:2vmin; text-transform:uppercase; }
+    #mcon { font-size:clamp(.85rem,2vmin,1.15rem); line-height:1.7; max-height:72vh; overflow-y:auto; width:100%; max-width:560px; }
+    table { margin:auto; border-collapse:collapse; width:100%; max-width:480px; }
+    th, td { padding:1vmin; border-bottom:1px dashed var(--mtxt); }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <button class="tbtn" id="tema" title="Modo día/noche">☀️</button>
+    <button class="tbtn" id="imp" title="Importar CSV">⬇️</button>
+    <button class="tbtn" id="exp" title="Exportar CSV">⬆️</button>
+    <button class="tbtn" id="sav" title="Guardar datos">💾</button>
+    <span id="toast"></span>
+    <input type="file" id="file-csv" accept=".csv,.txt,text/csv" style="display:none;">
+  </div>
+  <main>
+    <div class="col izq">
+      <div class="item" data-k="media"><span class="lbl">media (μ)</span><span class="num" id="v-media">0.00</span></div>
+      <div class="item" data-k="mediana"><span class="lbl">mediana</span><span class="num" id="v-mediana">0.00</span></div>
+      <div class="item" data-k="moda"><span class="lbl">moda</span><span class="num" id="v-moda">—</span></div>
+      <div class="item" data-k="n"><span class="lbl">muestra (n)</span><span class="num" id="v-n">0</span></div>
+    </div>
+    <canvas id="cv"></canvas>
+    <div class="col der">
+      <div class="item" data-k="desv"><span class="lbl">desv. pob (σ)</span><span class="num" id="v-desv">0.00</span></div>
+      <div class="item" data-k="desvm"><span class="lbl">desv. mues (s)</span><span class="num" id="v-desvm">0.00</span></div>
+      <div class="item" data-k="var"><span class="lbl">varianza (σ²)</span><span class="num" id="v-var">0.00</span></div>
+      <div class="item" data-k="err"><span class="lbl">error est.</span><span class="num" id="v-err">0.00</span></div>
+    </div>
+  </main>
+  <footer>
+    <button class="btn" id="menos">−</button>
+    <input type="number" step="any" inputmode="decimal" id="inp" placeholder="0.00">
+    <button class="btn" id="mas">+</button>
+  </footer>
+  <div id="modal"><div id="mtit"></div><div id="mcon"></div></div>
+  <script>
+    const $ = id => document.getElementById(id);
+    const STORAGE_KEY = 'dist_normal_datos_v1';
+    let datos = [], info = {}, resumenActual = null;
+    const cv = $('cv'), ctx = cv.getContext('2d'), inp = $('inp'), modal = $('modal');
+    function avisar(msg) {
+      const t = $('toast'); t.textContent = msg; t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2000); }
+    try {
+      const guardado = localStorage.getItem(STORAGE_KEY);
+      if (guardado) {
+        const arr = JSON.parse(guardado);
+        if (Array.isArray(arr) && arr.length) datos = arr.filter(x => typeof x === 'number' && !isNaN(x)); }
+    } catch (e) {}
+    $('tema').onclick = () => {
+      document.body.classList.toggle('light');
+      $('tema').textContent = document.body.classList.contains('light') ? '🌙' : '☀️'; render(); };
+    $('sav').onclick = () => {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(datos)); avisar(datos.length ? `guardado (${datos.length})` : 'lista vacía guardada'); }
+      catch (e) { avisar('no se pudo guardar'); } };
+    $('imp').onclick = () => $('file-csv').click();
+    $('file-csv').onchange = e => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const nums = ev.target.result.split(/[\s,;\r\n]+/).map(s => parseFloat(s.replace(',', '.'))).filter(n => !isNaN(n));
+        if (nums.length) { datos = nums; render(); avisar(`importados: ${nums.length}`); }
+        else avisar('csv sin números válidos');
+        e.target.value = ''; };
+      reader.readAsText(file); };
+    $('exp').onclick = () => {
+      if (!datos.length) { avisar('sin datos para exportar'); return; }
+      let csv = 'dato\n' + datos.join('\n') + '\n\nmetrica,valor\n';
+      if (resumenActual) {
+        csv += `media,${resumenActual.mu.toFixed(6)}\nmediana,${resumenActual.med.toFixed(6)}\nmoda,"${resumenActual.modaStr}"\n`;
+        csv += `muestra_n,${datos.length}\ndesv_poblacional,${resumenActual.sd.toFixed(6)}\ndesv_muestral,${resumenActual.sdM.toFixed(6)}\n`;
+        csv += `varianza_poblacional,${resumenActual.s2.toFixed(6)}\nerror_estandar,${resumenActual.se.toFixed(6)}\n`; }
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'distribucion_normal.csv'; document.body.appendChild(a);
+      a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); avisar('csv exportado'); };
+    function add() {
+      const v = parseFloat(inp.value);
+      if (!isNaN(v)) { datos.push(v); inp.value = ''; render(); }
+      inp.focus(); }
+    function del() {
+      if (!datos.length) return;
+      const v = parseFloat(inp.value), idx = !isNaN(v) ? datos.lastIndexOf(v) : -1;
+      if (idx !== -1) datos.splice(idx, 1); else datos.pop();
+      inp.value = ''; render(); inp.focus(); }
+    $('mas').onclick = add;
+    $('menos').onclick = del;
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+    window.onresize = render;
+    function render() {
+      const n = datos.length, w = (cv.width = cv.clientWidth || 300), h = (cv.height = cv.clientHeight || 200);
+      const claro = document.body.classList.contains('light');
+      ctx.clearRect(0, 0, w, h);
+      const px = w * 0.08, pyB = h * 0.82, pyT = h * 0.15, gw = w - px * 2, gh = pyB - pyT;
+      ctx.strokeStyle = claro ? 'rgba(0,0,0,.2)' : 'rgba(255,255,255,.2)';
+      ctx.beginPath(); ctx.moveTo(px, pyB); ctx.lineTo(w - px, pyB); ctx.stroke();
+      if (!n) {
+        ['media', 'mediana', 'desv', 'desvm', 'var', 'err'].forEach(k => ($('v-' + k).textContent = '0.00'));
+        $('v-moda').textContent = '—'; $('v-n').textContent = '0'; info = {}; resumenActual = null; return; }
+      const suma = datos.reduce((a, b) => a + b, 0), mu = suma / n;
+      const ord = [...datos].sort((a, b) => a - b), m = Math.floor(n / 2);
+      const med = n % 2 ? ord[m] : (ord[m - 1] + ord[m]) / 2;
+      const freq = new Map(); let maxF = 0;
+      ord.forEach(v => { const f = (freq.get(v) || 0) + 1; freq.set(v, f); if (f > maxF) maxF = f; });
+      const modas = [];
+      if (maxF > 1) freq.forEach((f, v) => { if (f === maxF) modas.push(v); });
+      const modaStr = modas.length ? modas.join(', ') : 'sin moda';
+      const terms = datos.map(x => `(${x} - ${mu.toFixed(2)})²`);
+      const sumCuad = datos.reduce((a, b) => a + (b - mu) ** 2, 0);
+      const s2 = sumCuad / n, sd = Math.sqrt(s2), s2M = n > 1 ? sumCuad / (n - 1) : 0, sdM = Math.sqrt(s2M), se = sd / Math.sqrt(n);
+      resumenActual = { mu, med, modaStr, sd, sdM, s2, se };
+      $('v-media').textContent = mu.toFixed(2);
+      $('v-mediana').textContent = med.toFixed(2);
+      $('v-moda').textContent = modas.length ? (modas.length > 2 ? modas.slice(0, 2).join(',') + '…' : modaStr) : '—';
+      $('v-n').textContent = n;
+      $('v-desv').textContent = sd.toFixed(2);
+      $('v-desvm').textContent = n > 1 ? sdM.toFixed(2) : '—';
+      $('v-var').textContent = s2.toFixed(2);
+      $('v-err').textContent = se.toFixed(2);
+      const detMed = n % 2 ? `Central: <b>${ord[m]}</b>` : `(${ord[m - 1]} + ${ord[m]}) / 2`;
+      const detModa = modas.length ? `Valor(es) con mayor frecuencia (${maxF} veces):<br><b>${modaStr}</b>` : 'Ningún valor se repite.';
+      const detDesvM = n > 1 ? `√[ Σ(x - μ)² / (n - 1) ]<br>= √[ ${sumCuad.toFixed(4)} / ${n - 1} ]<br>= √${s2M.toFixed(4)}<br><br><b>s = ${sdM.toFixed(4)}</b>` : 'Requiere al menos 2 datos.';
+      info = {
+        media: { t: 'Media (μ)', c: `Σx / n = (${datos.join(' + ')}) / ${n}<br>= ${suma.toFixed(4)} / ${n}<br><br><b>μ = ${mu.toFixed(4)}</b>` },
+        mediana: { t: 'Mediana', c: `Ordenados: [${ord.join(', ')}]<br>${detMed}<br><br><b>Mediana = ${med.toFixed(4)}</b>` },
+        moda: { t: 'Moda', c: `Ordenados: [${ord.join(', ')}]<br><br>${detModa}` },
+        n: { t: 'Muestra (n)', c: `Datos: [${datos.join(', ')}]<br><br><b>n = ${n}</b>` },
+        var: { t: 'Varianza Pob. (σ²)', c: `Σ(x - μ)² / n<br>[${terms.join(' + ')}] / ${n}<br>= ${sumCuad.toFixed(4)} / ${n}<br><br><b>σ² = ${s2.toFixed(4)}</b>` },
+        desv: { t: 'Desv. Poblacional (σ)', c: `√σ² = √${s2.toFixed(4)}<br><br><b>σ = ${sd.toFixed(4)}</b>` },
+        desvm: { t: 'Desv. Muestral (s)', c: detDesvM },
+        err: { t: 'Error Estándar (SE)', c: `σ / √n = ${sd.toFixed(4)} / √${n}<br>= ${sd.toFixed(4)} / ${Math.sqrt(n).toFixed(4)}<br><br><b>SE = ${se.toFixed(4)}</b>` } };
+      if (sd === 0) {
+        ctx.strokeStyle = '#fb923c'; ctx.beginPath(); ctx.moveTo(w / 2, pyT); ctx.lineTo(w / 2, pyB); ctx.stroke(); return; }
+      const minX = mu - 4 * sd, maxX = mu + 4 * sd, rx = maxX - minX, pdf = x => Math.exp(-0.5 * ((x - mu) / sd) ** 2);
+      ctx.beginPath(); ctx.moveTo(px, pyB);
+      for (let i = 0; i <= 150; i++) { const t = i / 150, x = minX + t * rx; ctx.lineTo(px + t * gw, pyB - pdf(x) * gh); }
+      ctx.lineTo(w - px, pyB); ctx.closePath();
+      ctx.fillStyle = claro ? 'rgba(2,132,199,.15)' : 'rgba(34,211,238,.15)'; ctx.fill();
+      ctx.strokeStyle = claro ? '#0284c7' : '#22d3ee'; ctx.lineWidth = 2; ctx.stroke();
+      datos.forEach(d => {
+        const x = px + ((Math.max(minX, Math.min(maxX, d)) - minX) / rx) * gw;
+        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(x, pyB, 4, 0, Math.PI * 2); ctx.fill(); }); }
+    document.querySelectorAll('.item').forEach(el => {
+      el.onclick = () => {
+        const d = info[el.dataset.k]; if (!d) return;
+        inp.blur(); $('mtit').textContent = d.t; $('mcon').innerHTML = d.c; modal.classList.add('on'); }; });
+    let th;
+    const onHold = () => {
+      if (!datos.length) return;
+      th = setTimeout(() => {
+        inp.blur(); const map = new Map();
+        [...datos].sort((a, b) => a - b).forEach(v => map.set(v, (map.get(v) || 0) + 1));
+        let ac = 0, rows = '';
+        map.forEach((f, x) => { ac += f; rows += `<tr><td>${x}</td><td>${f}</td><td>${ac}</td><td>${((f / datos.length) * 100).toFixed(1)}%</td></tr>`; });
+        $('mtit').textContent = `Frecuencias (n=${datos.length})`;
+        $('mcon').innerHTML = `<table><tr><th>x</th><th>f</th><th>F</th><th>%</th></tr>${rows}</table>`;
+        modal.classList.add('on'); }, 450); };
+    const offHold = () => clearTimeout(th);
+    inp.onmousedown = inp.ontouchstart = onHold; inp.onmouseup = inp.onmouseleave = inp.ontouchend = offHold;
+    modal.onclick = () => modal.classList.remove('on');
+    render();
+  </script>
+  <!-- Cargar módulo autónomo de bloqueo de suspensión en pantalla completa (opcional) -->
+	<script src="fullscreen-wakelock.js" defer></script>
+</body>
+</html>

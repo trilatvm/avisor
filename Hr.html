@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Calculadora Psichrometrica</title>
+  <div hidden>GNU GPL3, Generado con IA €(º_º)3</div hidden>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Courier New', Courier, 'Lucida Console', monospace;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #000000;
+      color: #ffff00;
+    }
+    .calculadora {
+      background-color: #000000;
+      width: 100%;
+      height: 100dvh;
+      padding: 0.4rem 0.7rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.3rem;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .header h1 {
+      font-size: clamp(0.98rem, 3vh, 1.4rem);
+      margin: 0;
+      font-weight: bold;
+      color: #ffff00;
+      cursor: help;
+      user-select: none;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    button.btn-top {
+      background-color: #000000;
+      color: #ffff00;
+      border: 1px solid #ffff00;
+      height: clamp(26px, 4vh, 33px);
+      padding: 0 0.55rem;
+      font-size: clamp(0.8rem, 2.1vh, 0.95rem);
+      font-weight: bold;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    button.btn-top:hover,
+    button.btn-top.active-btn {
+      background-color: #ffff00;
+      color: #000000;
+    }
+    button#btn-fullscreen {
+      width: clamp(26px, 4vh, 33px);
+      padding: 0;
+    }
+    button#btn-fullscreen svg {
+      width: 68%;
+      height: 68%;
+      fill: currentColor;
+    }
+    .inputs-container {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: clamp(0.15rem, 0.65vh, 0.35rem) 0.9rem;
+      align-items: center;
+    }
+    @media (orientation: landscape) {
+      .inputs-container {
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: clamp(0.15rem, 0.65vh, 0.35rem) 0.9rem;
+      }
+    }
+    .input-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.35rem;
+      width: 100%;
+    }
+    .var-label {
+      font-size: clamp(0.9rem, 2.4vh, 1.18rem);
+      font-weight: bold;
+      color: #ffff00;
+      cursor: help;
+      display: inline-flex;
+      align-items: baseline;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .var-label sub {
+      font-size: 0.72em;
+      margin-left: 1px;
+    }
+    .var-unit {
+      font-weight: normal;
+      font-size: 0.84em;
+      margin-left: 0.25rem;
+    }
+    .row-result .var-label,
+    .row-result .var-unit {
+      color: #00ff00;
+    }
+    .row-result .input-box {
+      border-color: #00ff00;
+      width: clamp(160px, 43vw, 220px);
+    }
+    @media (orientation: landscape) {
+      .row-result .input-box {
+        width: clamp(142px, 21vw, 195px);
+      }
+    }
+    .tooltip-box {
+      display: none;
+      position: fixed;
+      left: 50%;
+      top: 13%;
+      transform: translateX(-50%);
+      background-color: #000000;
+      color: #ffff00;
+      border: 1px solid #ffff00;
+      padding: 0.65rem 0.85rem;
+      font-size: 0.85rem;
+      font-weight: normal;
+      width: min(92vw, 390px);
+      z-index: 999;
+      line-height: 1.4;
+      white-space: normal;
+    }
+    .var-label:hover .tooltip-box,
+    .var-label.active .tooltip-box,
+    .title-trigger.active .tooltip-box {
+      display: block;
+    }
+    .input-box {
+      border: 1px solid #ffff00;
+      padding: 0.06rem 0.35rem;
+      width: clamp(115px, 31vw, 160px);
+      background-color: #000000;
+      flex-shrink: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s;
+    }
+    @media (orientation: landscape) {
+      .input-box {
+        width: clamp(102px, 14.5vw, 145px);
+      }
+    }
+    .input-box.out-of-range {
+      background-color: #00ffff;
+      border-color: #00ffff;
+    }
+    .input-box.out-of-range .decimal-view,
+    .input-box.out-of-range input {
+      color: #000000;
+    }
+    .decimal-view {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: baseline;
+      width: 100%;
+      font-size: clamp(0.9rem, 2.4vh, 1.18rem);
+      font-weight: bold;
+      color: #00ffff;
+      pointer-events: none;
+    }
+    .row-result .decimal-view {
+      display: flex;
+      justify-content: center;
+      align-items: baseline;
+      gap: 0.25rem;
+      color: #00ff00;
+      pointer-events: auto;
+      user-select: all;
+      font-size: clamp(0.84rem, 2.25vh, 1.1rem);
+      white-space: nowrap;
+    }
+    .dec-int { text-align: right; }
+    .dec-sep { text-align: center; }
+    .dec-frac { text-align: left; }
+    .input-box input {
+      position: absolute;
+      inset: 0;
+      background: transparent;
+      border: none;
+      color: transparent;
+      caret-color: #00ffff;
+      font-size: clamp(0.9rem, 2.4vh, 1.18rem);
+      font-weight: bold;
+      width: 100%;
+      text-align: center;
+      outline: none;
+    }
+    .input-box.editing .decimal-view { visibility: hidden; }
+    .input-box.editing input { color: #00ffff; }
+    .input-box.editing.out-of-range input { color: #000000; }
+    .formula-block {
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .formula-name {
+      font-size: clamp(0.7rem, 1.9vh, 0.86rem);
+      font-weight: bold;
+      color: #ffff00;
+      margin-bottom: 0.2rem;
+    }
+    .formula-viewport {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .vpam-eq {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(0.85rem, 2.4vh, 1.12rem);
+      color: #ffff00;
+      white-space: nowrap;
+      transform-origin: center center;
+    }
+    .vpam-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+    }
+    .vpam-num {
+      border-bottom: 1px solid #ffff00;
+      padding: 0 3px 1px 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .vpam-den {
+      padding: 1px 3px 0 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .vpam-exp-base { display: inline-flex; align-items: flex-start; }
+    .vpam-sup {
+      font-size: 0.74em;
+      margin-left: 2px;
+      margin-top: -0.6em;
+      display: inline-flex;
+      align-items: center;
+    }
+    .vpam-paren { display: inline-flex; align-items: center; }
+    .vpam-paren::before { content: "("; font-size: 1.25em; margin-right: 1px; }
+    .vpam-paren::after { content: ")"; font-size: 1.25em; margin-left: 1px; }
+    .var-sym { color: #ffff00; font-weight: bold; }
+    .var-sym sub { font-size: 0.72em; }
+    .num-cian { color: #00ffff; font-weight: bold; }
+    .num-verde { color: #00ff00; font-weight: bold; }
+    .eq-unit { color: #ffff00; font-weight: normal; font-size: 0.88em; }
+    /* Modales (Fórmula maximizada, Carta Psicrométrica y Simulación) */
+    .overlay-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: #000000;
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      padding: 0.65rem;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .overlay-modal.open { display: flex; }
+    .dashed-frame {
+      border: 2px dashed #ffff00;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0.65rem;
+      position: relative;
+      overflow: hidden;
+      width: calc(100vw - 1.3rem);
+      height: calc(100dvh - 1.3rem);
+    }
+    @media (orientation: portrait) {
+      .rotate-landscape {
+        width: calc(100dvh - 1.3rem);
+        height: calc(100vw - 1.3rem);
+        transform: rotate(90deg);
+        transform-origin: center center;
+        flex-shrink: 0;
+      }
+    }
+    .modal-header-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.4rem;
+      font-size: 0.88rem;
+      font-weight: bold;
+      color: #ffff00;
+      flex-shrink: 0;
+    }
+    .modal-close-btn {
+      border: 1px solid #ffff00;
+      padding: 0.15rem 0.55rem;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .modal-close-btn:hover { background-color: #ffff00; color: #000000; }
+    .modal-stage {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    canvas#psicro-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .sim-panel {
+      background-color: #000000;
+      border: 2px dashed #ffff00;
+      width: min(96vw, 500px);
+      max-height: 94dvh;
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      overflow-y: auto;
+    }
+    .sim-global-box {
+      border: 1px solid #ffff00;
+      padding: 0.55rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .sim-global-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: bold;
+      font-size: 0.9rem;
+    }
+    .sim-val-cian { color: #00ffff; font-weight: bold; }
+    input[type=range].sim-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      background: #1a1a00;
+      outline: none;
+      border: 1px solid #ffff00;
+      border-radius: 0;
+    }
+    input[type=range].sim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 22px;
+      background: #00ffff;
+      border: 1px solid #ffff00;
+      border-radius: 0;
+      cursor: pointer;
+    }
+    input[type=range].sim-slider::-moz-range-thumb {
+      width: 12px;
+      height: 22px;
+      background: #00ffff;
+      border: 1px solid #ffff00;
+      border-radius: 0;
+      cursor: pointer;
+    }
+    .sim-list { display: flex; flex-direction: column; gap: 0.55rem; }
+    .sim-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.55rem;
+      font-size: 0.88rem;
+    }
+    .sim-item.sim-disabled { opacity: 0.45; }
+    .sim-item-label {
+      min-width: 118px;
+      font-weight: bold;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      padding: 0.15rem 0.25rem;
+      border: 1px dotted #ffff00;
+      display: inline-flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sim-item-label.sim-off {
+      text-decoration: line-through;
+      border-color: #666600;
+    }
+    .sim-trend {
+      color: #00ffff;
+      font-weight: bold;
+      margin-left: 4px;
+    }
+    .sim-item-slider { flex: 1; }
+    .sim-item-val {
+      min-width: 68px;
+      text-align: right;
+      color: #00ffff;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+<div class="calculadora">
+  <div class="header">
+    <h1 class="title-trigger" id="app-title" tabindex="0">
+      PSICRO_CALC_SI
+      <div class="tooltip-box">
+        <strong>PSICRO_CALC_SI (Norma IUPAC / ASHRAE SI)</strong><br>
+        Carta psicrométrica digital con propagación de incertidumbres instrumentales (ΔT<sub>s</sub>, ΔT<sub>h</sub>, ΔP).<br><br>
+        • <strong>Botón CHART:</strong> abre la Carta Psicrométrica interactiva.<br>
+        • <strong>Clic en Δ:</strong> inicia/detiene simulación.<br>
+        • <strong>Mantener Δ:</strong> configura agresividad y tendencias.<br>
+        • <strong>Clic en fórmula:</strong> alterna símbolos y valores.
+      </div>
+    </h1>
+    <div class="header-actions">
+      <button id="btn-chart" class="btn-top" type="button" style="display: none;" title="Abrir Carta Psicrométrica">CHART</button>
+      <button id="btn-sim" class="btn-top" type="button" title="Clic: Simular | Mantener: Configurar agresividad">Δ</button>
+      <button id="btn-rst" class="btn-top" type="button" title="Restaurar valores por defecto">RST</button>
+      <button id="btn-fullscreen" class="btn-top" type="button" title="Pantalla completa">
+        <svg id="icon-fs" viewBox="0 0 24 24">
+          <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+  <div class="inputs-container">
+    <!-- Entradas -->
+    <div class="input-row">
+      <div class="var-label" tabindex="0">
+        T<sub>s</sub><span class="var-unit">[°C]</span>
+        <div class="tooltip-box"><strong>T<sub>s</sub> — Temperatura bulbo seco:</strong> Temperatura del aire medida con termómetro seco. Rango: -50,00 a 80,00 °C.</div>
+      </div>
+      <div class="input-box">
+        <div class="decimal-view" id="view-ts"><span class="dec-int">27</span><span class="dec-sep">,</span><span class="dec-frac">00</span></div>
+        <input type="text" inputmode="decimal" id="var-ts" aria-label="Temperatura bulbo seco">
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="var-label" tabindex="0">
+        ΔT<sub>s</sub><span class="var-unit">[°C]</span>
+        <div class="tooltip-box"><strong>ΔT<sub>s</sub> — Error bulbo seco (±):</strong> Incertidumbre absoluta de medición de T<sub>s</sub>. Rango: 0,00 a 10,00 °C.</div>
+      </div>
+      <div class="input-box">
+        <div class="decimal-view" id="view-dts"><span class="dec-int">0</span><span class="dec-sep">,</span><span class="dec-frac">20</span></div>
+        <input type="text" inputmode="decimal" id="var-dts" aria-label="Error bulbo seco">
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="var-label" tabindex="0">
+        T<sub>h</sub><span class="var-unit">[°C]</span>
+        <div class="tooltip-box"><strong>T<sub>h</sub> — Temperatura bulbo húmedo:</strong> Temperatura termodinámica de bulbo húmedo (debe cumplir T<sub>h</sub> ≤ T<sub>s</sub>). Rango: -50,00 a 80,00 °C.</div>
+      </div>
+      <div class="input-box">
+        <div class="decimal-view" id="view-th"><span class="dec-int">23</span><span class="dec-sep">,</span><span class="dec-frac">00</span></div>
+        <input type="text" inputmode="decimal" id="var-th" aria-label="Temperatura bulbo húmedo">
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="var-label" tabindex="0">
+        ΔT<sub>h</sub><span class="var-unit">[°C]</span>
+        <div class="tooltip-box"><strong>ΔT<sub>h</sub> — Error bulbo húmedo (±):</strong> Incertidumbre absoluta de medición de T<sub>h</sub>. Rango: 0,00 a 10,00 °C.</div>
+      </div>
+      <div class="input-box">
+        <div class="decimal-view" id="view-dth"><span class="dec-int">0</span><span class="dec-sep">,</span><span class="dec-frac">20</span></div>
+        <input type="text" inputmode="decimal" id="var-dth" aria-label="Error bulbo húmedo">
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="var-label" tabindex="0">
+        P<span class="var-unit">[kPa]</span>
+        <div class="tooltip-box"><strong>P — Presión atmosférica:</strong> Presión barométrica total en kilopascales (IUPAC). Rango: 10,00 a 110,00 kPa.</div>
+      </div>
+      <div class="input-box">
+        <div class="decimal-view" id="view-p"><span class="dec-int">101</span><span class="dec-sep">,</span><span class="dec-frac">33</span></div>
+        <input type="text" inputmode="decimal" id="var-p" aria-label="Presión atmosférica">
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="var-label" tabindex="0">
+        ΔP<span class="var-unit">[kPa]</span>
+        <div class="tooltip-box"><strong>ΔP — Error presión (±):</strong> Incertidumbre absoluta de medición barométrica. Rango: 0,00 a 5,00 kPa.</div>
+      </div>
+      <div class="input-box">
+        <div class="decimal-view" id="view-dp"><span class="dec-int">0</span><span class="dec-sep">,</span><span class="dec-frac">10</span></div>
+        <input type="text" inputmode="decimal" id="var-dp" aria-label="Error presión atmosférica">
+      </div>
+    </div>
+    <!-- Salidas psicrométricas con su incertidumbre propagada -->
+    <div class="input-row row-result">
+      <div class="var-label" tabindex="0">
+        HR<span class="var-unit">[%]</span>
+        <div class="tooltip-box"><strong>HR ± ΔHR — Humedad relativa:</strong> Porcentaje de saturación del vapor de agua y su error propagado.</div>
+      </div>
+      <div class="input-box">
+        <div class="decimal-view" id="res-hr">---</div>
+      </div>
+    </div>
+    <div class="input-row row-result">
+      <div class="var-label" tabindex="0">
+        T<sub>r</sub><span class="var-unit">[°C]</span>
+        <div class="tooltip-box"><strong>T<sub>r</sub> ± ΔT<sub>r</sub> — Punto de rocío:</strong> Temperatura a la cual el aire alcanza la saturación (condensación) y su incertidumbre.</div>
+      </div>
+      <div class="input-box">
+        <div class="decimal-view" id="res-tr">---</div>
+      </div>
+    </div>
+    <div class="input-row row-result">
+      <div class="var-label" tabindex="0">
+        W<span class="var-unit">[g/kg]</span>
+        <div class="tooltip-box"><strong>W ± ΔW — Humedad específica / Razón de humedad:</strong> Masa de vapor de agua por kilogramo de aire seco [g<sub>v</sub>/kg<sub>as</sub>] y su error propagado.</div>
+      </div>
+      <div class="input-box">
+        <div class="decimal-view" id="res-w">---</div>
+      </div>
+    </div>
+    <div class="input-row row-result">
+      <div class="var-label" tabindex="0">
+        h<span class="var-unit">[kJ/kg]</span>
+        <div class="tooltip-box"><strong>h ± Δh — Entalpía específica:</strong> Contenido energético total del aire húmedo por kg de aire seco [kJ/kg<sub>as</sub>] y su error.</div>
+      </div>
+      <div class="input-box">
+        <div class="decimal-view" id="res-h">---</div>
+      </div>
+    </div>
+    <div class="input-row row-result">
+      <div class="var-label" tabindex="0">
+        v<span class="var-unit">[m³/kg]</span>
+        <div class="tooltip-box"><strong>v ± Δv — Volumen específico (VESP):</strong> Volumen ocupado por kilogramo de aire seco [m³/kg<sub>as</sub>] y su incertidumbre propagada.</div>
+      </div>
+      <div class="input-box">
+        <div class="decimal-view" id="res-v">---</div>
+      </div>
+    </div>
+  </div>
+  <!-- Fórmula Natural V.P.A.M. -->
+  <div class="formula-block" id="bloque-formula" title="Clic para reemplazar variables | Mantener presionado para maximizar horizontalmente">
+    <div class="formula-name">ECUACION PSICROMETRICA DE FERREL / SPRUNG (IUPAC)</div>
+    <div class="formula-viewport" id="formula-viewport">
+      <div id="expresion-formula"></div>
+    </div>
+  </div>
+</div>
+<!-- Vista maximizada horizontal de la fórmula -->
+<div class="overlay-modal" id="formula-modal">
+  <div class="dashed-frame rotate-landscape">
+    <div class="modal-header-bar">
+      <span>ECUACION PSICROMETRICA DE FERREL / SPRUNG (IUPAC)</span>
+      <span class="modal-close-btn" id="btn-cerrar-modal">X</span>
+    </div>
+    <div class="modal-stage" id="modal-formula-stage"></div>
+  </div>
+</div>
+<!-- Modal Carta Psicrométrica Interactiva -->
+<div class="overlay-modal" id="chart-modal">
+  <div class="dashed-frame rotate-landscape">
+    <div class="modal-header-bar">
+      <span id="chart-title-bar">CARTA PSICROMETRICA SI — P = 101,33 kPa</span>
+      <div class="header-actions">
+        <button id="btn-chart-sim" class="btn-top" type="button" title="Activar/Detener Simulación Δ en tiempo real">Δ</button>
+        <span class="modal-close-btn" id="btn-cerrar-chart">X</span>
+      </div>
+    </div>
+    <div class="modal-stage" id="chart-stage">
+      <canvas id="psicro-canvas"></canvas>
+    </div>
+  </div>
+</div>
+<!-- Menú de Simulación -->
+<div class="overlay-modal" id="sim-modal" style="background-color: rgba(0,0,0,0.92); z-index: 2500;">
+  <div class="sim-panel" id="sim-panel">
+    <div class="modal-header-bar">
+      <span>SIMULACION (Δ)</span>
+      <div class="sim-panel-actions">
+        <span class="modal-close-btn" id="btn-sim-rst" title="Restaurar simulación por defecto">RST</span>
+        <span class="modal-close-btn" id="btn-cerrar-sim">X</span>
+      </div>
+    </div>
+    <div class="sim-global-box">
+      <div class="sim-global-top">
+        <span>FACTOR GLOBAL</span>
+        <span class="sim-val-cian" id="lbl-factor-global">×1,00</span>
+      </div>
+      <input type="range" class="sim-slider" id="rng-global" min="0" max="5" step="0.05" value="1">
+    </div>
+    <div class="sim-list" id="sim-list"></div>
+  </div>
+</div>
+<script>
+  const DEFECTO = {
+    Ts:  27.00,
+    Dts: 0.20,
+    Th:  23.00,
+    Dth: 0.20,
+    P:   101.33,
+    Dp:  0.10
+  };
+  const LIMITES = {
+    Ts:  { min: -50.00, max: 80.00 },
+    Dts: { min: 0.00,   max: 10.00 },
+    Th:  { min: -50.00, max: 80.00 },
+    Dth: { min: 0.00,   max: 10.00 },
+    P:   { min: 10.00,  max: 110.00 },
+    Dp:  { min: 0.00,   max: 5.00 }
+  };
+  const PASO_DEFECTO = {
+    Ts:  0.10,
+    Dts: 0.00,
+    Th:  0.08,
+    Dth: 0.00,
+    P:   0.03,
+    Dp:  0.00
+  };
+  const RANGO_PASO = {
+    Ts:  { max: 1.50, step: 0.01, html: 'T<sub>s</sub> [°C]' },
+    Dts: { max: 0.50, step: 0.01, html: 'ΔT<sub>s</sub> [°C]' },
+    Th:  { max: 1.50, step: 0.01, html: 'T<sub>h</sub> [°C]' },
+    Dth: { max: 0.50, step: 0.01, html: 'ΔT<sub>h</sub> [°C]' },
+    P:   { max: 0.50, step: 0.01, html: 'P [kPa]' },
+    Dp:  { max: 0.50, step: 0.01, html: 'ΔP [kPa]' }
+  };
+  let factorGlobalSim = 1.00;
+  let pasoActualSim = { ...PASO_DEFECTO };
+  let simActivaVar = { Ts: true, Dts: false, Th: true, Dth: false, P: true, Dp: false };
+  let tendenciaSim = { Ts: 1, Dts: 1, Th: 1, Dth: 1, P: -1, Dp: 1 };
+  const inputs = {
+    Ts:  document.getElementById('var-ts'),
+    Dts: document.getElementById('var-dts'),
+    Th:  document.getElementById('var-th'),
+    Dth: document.getElementById('var-dth'),
+    P:   document.getElementById('var-p'),
+    Dp:  document.getElementById('var-dp')
+  };
+  const views = {
+    Ts:  document.getElementById('view-ts'),
+    Dts: document.getElementById('view-dts'),
+    Th:  document.getElementById('view-th'),
+    Dth: document.getElementById('view-dth'),
+    P:   document.getElementById('view-p'),
+    Dp:  document.getElementById('view-dp')
+  };
+  const salidas = {
+    HR: document.getElementById('res-hr'),
+    Tr: document.getElementById('res-tr'),
+    W:  document.getElementById('res-w'),
+    h:  document.getElementById('res-h'),
+    v:  document.getElementById('res-v')
+  };
+  const appTitle = document.getElementById('app-title');
+  const bloqueFormula = document.getElementById('bloque-formula');
+  const formulaViewport = document.getElementById('formula-viewport');
+  const expresionFormula = document.getElementById('expresion-formula');
+  const btnChart = document.getElementById('btn-chart');
+  const btnSim = document.getElementById('btn-sim');
+  const btnRst = document.getElementById('btn-rst');
+  const btnFullscreen = document.getElementById('btn-fullscreen');
+  const iconFs = document.getElementById('icon-fs');
+  const formulaModal = document.getElementById('formula-modal');
+  const modalFormulaStage = document.getElementById('modal-formula-stage');
+  const btnCerrarModal = document.getElementById('btn-cerrar-modal');
+  const chartModal = document.getElementById('chart-modal');
+  const chartTitleBar = document.getElementById('chart-title-bar');
+  const chartStage = document.getElementById('chart-stage');
+  const psicroCanvas = document.getElementById('psicro-canvas');
+  const btnChartSim = document.getElementById('btn-chart-sim');
+  const btnCerrarChart = document.getElementById('btn-cerrar-chart');
+  const simModal = document.getElementById('sim-modal');
+  const simPanel = document.getElementById('sim-panel');
+  const btnCerrarSim = document.getElementById('btn-cerrar-sim');
+  const btnSimRst = document.getElementById('btn-sim-rst');
+  const rngGlobal = document.getElementById('rng-global');
+  const lblFactorGlobal = document.getElementById('lbl-factor-global');
+  const simList = document.getElementById('sim-list');
+  let modoNumerico = false;
+  let datos = null;
+  let estadoActualCarta = null;
+  let pressTimerFormula = null;
+  let longPressFormula = false;
+  let pressTimerSim = null;
+  let longPressSim = false;
+  let simulando = false;
+  let timerSimulacion = null;
+  let timerSpinner = null;
+  const FRAMES_RELOJ = ['-', '\\', '|', '/', '+'];
+  let indiceFrame = 0;
+  function formatearNumeroES(num, decimales = 2) {
+    if (isNaN(num) || !isFinite(num)) return '---';
+    const redondeado = Number(num.toFixed(decimales));
+    const signo = redondeado < 0 ? '-' : '';
+    const absStr = Math.abs(redondeado).toFixed(decimales);
+    const [parteEntera, parteDecimal] = absStr.split('.');
+    const enteraConMiles = parteEntera.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return decimales > 0 ? `${signo}${enteraConMiles},${parteDecimal}` : `${signo}${enteraConMiles}`;
+  }
+  function actualizarCeldaAlineada(elementoView, textoFormateado) {
+    if (!textoFormateado.includes(',')) {
+      elementoView.innerHTML = `<span class="dec-int"></span><span class="dec-sep">${textoFormateado}</span><span class="dec-frac"></span>`;
+      return;
+    }
+    const [entero, decimal] = textoFormateado.split(',');
+    elementoView.innerHTML = `<span class="dec-int">${entero}</span><span class="dec-sep">,</span><span class="dec-frac">${decimal}</span>`;
+  }
+  function parsearNumeroES(texto) {
+    if (!texto || typeof texto !== 'string') return NaN;
+    let limpio = texto.trim().replace(/\s+/g, '');
+    if (limpio === '' || limpio === '-' || limpio === ',' || limpio === '.') return NaN;
+    if (limpio.includes(',')) {
+      limpio = limpio.replace(/\./g, '').replace(',', '.');
+    } else {
+      const partesPunto = limpio.split('.');
+      if (partesPunto.length > 2) {
+        limpio = limpio.replace(/\./g, '');
+      }
+    }
+    return Number(limpio);
+  }
+  function verificarRangoVisual(clave, input) {
+    const raw = input.value.trim();
+    const lim = LIMITES[clave];
+    const box = input.parentElement;
+    if (raw === '' || raw === '-') {
+      box.classList.remove('out-of-range');
+      return;
+    }
+    const val = parsearNumeroES(raw);
+    if (isNaN(val) || val < lim.min || val > lim.max) {
+      box.classList.add('out-of-range');
+    } else {
+      box.classList.remove('out-of-range');
+    }
+  }
+  function normalizarYValidar(clave, input) {
+    const raw = input.value.trim();
+    const lim = LIMITES[clave];
+    const box = input.parentElement;
+    const val = parsearNumeroES(raw);
+    if (raw === '' || isNaN(val)) {
+      if (input.dataset.prev !== undefined) {
+        input.value = input.dataset.prev;
+      }
+      actualizarCeldaAlineada(views[clave], input.value);
+      box.classList.remove('out-of-range');
+      return;
+    }
+    let valor = val;
+    if (valor < lim.min) valor = lim.min;
+    if (valor > lim.max) valor = lim.max;
+    const formateado = formatearNumeroES(valor, 2);
+    input.value = formateado;
+    input.dataset.prev = formateado;
+    actualizarCeldaAlineada(views[clave], formateado);
+    box.classList.remove('out-of-range');
+  }
+  function psatKPa(T) {
+    return 0.61078 * Math.exp((17.27 * T) / (T + 237.3));
+  }
+  function evaluarPsicrometria(Ts, Th, P) {
+    const Psat_s = psatKPa(Ts);
+    const Psat_h = psatKPa(Th);
+    const A = 0.000662 * P;
+    const Pv = Psat_h - A * (Ts - Th);
+    if (Pv <= 0.001 || Pv >= P * 0.98) return null;
+    const HR = (Pv / Psat_s) * 100;
+    const lnRatio = Math.log(Pv / 0.61078);
+    const Tr = (237.3 * lnRatio) / (17.27 - lnRatio);
+    const W = 621.945 * (Pv / (P - Pv));
+    const W_kg = W / 1000;
+    const h = 1.006 * Ts + W_kg * (2501 + 1.86 * Ts);
+    // Volumen específico v [m³/kg_aire_seco] = R_da * T_K * (1 + 1,6078 * W_kg) / P
+    const R_da = 0.287042; // kPa·m³/(kg·K)
+    const v = (R_da * (Ts + 273.15) * (1 + 1.6078 * W_kg)) / P;
+    return { HR, Tr, W, h, v, Pv };
+  }
+  function mostrarErrorSalidas(msg) {
+    Object.values(salidas).forEach(el => {
+      el.textContent = msg;
+    });
+  }
+  function calcular() {
+    const Ts  = parsearNumeroES(inputs.Ts.value);
+    const Dts = parsearNumeroES(inputs.Dts.value);
+    const Th  = parsearNumeroES(inputs.Th.value);
+    const Dth = parsearNumeroES(inputs.Dth.value);
+    const P   = parsearNumeroES(inputs.P.value);
+    const Dp  = parsearNumeroES(inputs.Dp.value);
+    if ([Ts, Dts, Th, Dth, P, Dp].some(isNaN)) {
+      mostrarErrorSalidas('ERR');
+      datos = null;
+      estadoActualCarta = null;
+      renderizarVPAM();
+      if (chartModal.classList.contains('open')) dibujarCartaPsicrometrica();
+      return;
+    }
+    if (
+      Ts < LIMITES.Ts.min   || Ts > LIMITES.Ts.max   ||
+      Dts < LIMITES.Dts.min || Dts > LIMITES.Dts.max ||
+      Th < LIMITES.Th.min   || Th > LIMITES.Th.max   ||
+      Dth < LIMITES.Dth.min || Dth > LIMITES.Dth.max ||
+      P < LIMITES.P.min     || P > LIMITES.P.max     ||
+      Dp < LIMITES.Dp.min   || Dp > LIMITES.Dp.max
+    ) {
+      mostrarErrorSalidas('LIM');
+      datos = null;
+      estadoActualCarta = null;
+      renderizarVPAM();
+      if (chartModal.classList.contains('open')) dibujarCartaPsicrometrica();
+      return;
+    }
+    if (Th > Ts) {
+      mostrarErrorSalidas('Th>Ts');
+      datos = null;
+      estadoActualCarta = null;
+      renderizarVPAM();
+      if (chartModal.classList.contains('open')) dibujarCartaPsicrometrica();
+      return;
+    }
+    const base = evaluarPsicrometria(Ts, Th, P);
+    if (!base || base.HR < 0 || base.HR > 100.5) {
+      mostrarErrorSalidas('SAT');
+      datos = null;
+      estadoActualCarta = null;
+      renderizarVPAM();
+      if (chartModal.classList.contains('open')) dibujarCartaPsicrometrica();
+      return;
+    }
+    const epsT = 0.001;
+    const epsP = 0.001;
+    const dTs_plus  = evaluarPsicrometria(Ts + epsT, Th, P);
+    const dTh_minus = evaluarPsicrometria(Ts, Th - epsT, P);
+    const dP_plus   = evaluarPsicrometria(Ts, Th, P + epsP);
+    const calcError = (prop) => {
+      const d_dTs = dTs_plus ? (dTs_plus[prop] - base[prop]) / epsT : 0;
+      const d_dTh = dTh_minus ? (base[prop] - dTh_minus[prop]) / epsT : 0;
+      const d_dP  = dP_plus  ? (dP_plus[prop]  - base[prop]) / epsP : 0;
+      return Math.sqrt(
+        Math.pow(d_dTs * Dts, 2) +
+        Math.pow(d_dTh * Dth, 2) +
+        Math.pow(d_dP  * Dp,  2)
+      );
+    };
+    const errHR = calcError('HR');
+    const errTr = calcError('Tr');
+    const errW  = calcError('W');
+    const errH  = calcError('h');
+    const errV  = calcError('v');
+    const hrClamped = Math.min(100, Math.max(0, base.HR));
+    salidas.HR.textContent = `${formatearNumeroES(hrClamped, 2)} ± ${formatearNumeroES(errHR, 2)}`;
+    salidas.Tr.textContent = `${formatearNumeroES(base.Tr, 2)} ± ${formatearNumeroES(errTr, 2)}`;
+    salidas.W.textContent  = `${formatearNumeroES(base.W, 2)} ± ${formatearNumeroES(errW, 2)}`;
+    salidas.h.textContent  = `${formatearNumeroES(base.h, 2)} ± ${formatearNumeroES(errH, 2)}`;
+    salidas.v.textContent  = `${formatearNumeroES(base.v, 3)} ± ${formatearNumeroES(errV, 3)}`;
+    datos = {
+      Ts:  formatearNumeroES(Ts, 2),
+      Th:  formatearNumeroES(Th, 2),
+      P:   formatearNumeroES(P, 2),
+      HR:  formatearNumeroES(hrClamped, 2)
+    };
+    estadoActualCarta = {
+      Ts, Dts, Th, Dth, P, Dp,
+      HR: hrClamped, errHR,
+      Tr: base.Tr, errTr,
+      W: base.W, errW,
+      h: base.h, errH,
+      v: base.v, errV
+    };
+    renderizarVPAM();
+    if (chartModal.classList.contains('open')) {
+      dibujarCartaPsicrometrica();
+    }
+  }
+  function dibujarCartaPsicrometrica() {
+    if (!psicroCanvas) return;
+    const rect = chartStage.getBoundingClientRect();
+    const esPortrait = window.innerHeight > window.innerWidth;
+    const anchoCss = Math.max(300, esPortrait ? rect.height : rect.width);
+    const altoCss  = Math.max(200, esPortrait ? rect.width : rect.height);
+    const dpr = window.devicePixelRatio || 1;
+    psicroCanvas.width = anchoCss * dpr;
+    psicroCanvas.height = altoCss * dpr;
+    const ctx = psicroCanvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Fondo negro puro
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, anchoCss, altoCss);
+    const P_act = estadoActualCarta ? estadoActualCarta.P : parsearNumeroES(inputs.P.value) || 101.33;
+    chartTitleBar.textContent = `CARTA PSICROMETRICA SI — P = ${formatearNumeroES(P_act, 2)} kPa`;
+    // Márgenes internos del gráfico
+    const padL = 46;
+    const padR = 54;
+    const padT = 26;
+    const padB = 36;
+    const plotW = anchoCss - padL - padR;
+    const plotH = altoCss - padT - padB;
+    if (plotW <= 40 || plotH <= 40) return;
+    // Rango de ejes: Ts [0 °C .. 50 °C], W [0 .. 30 g/kg]
+    const TsMin = 0, TsMax = 50;
+    const WMin = 0, WMax = 30;
+    const mapX = (ts) => padL + ((ts - TsMin) / (TsMax - TsMin)) * plotW;
+    const mapY = (w)  => padT + plotH - ((w - WMin) / (WMax - WMin)) * plotH;
+    // Clip al área interior de la carta
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(padL, padT, plotW, plotH);
+    ctx.clip();
+    // 1. Grilla vertical de Bulbo Seco (Ts cada 5 °C)
+    ctx.lineWidth = 1;
+    for (let ts = TsMin; ts <= TsMax; ts += 5) {
+      const x = mapX(ts);
+      ctx.strokeStyle = '#1f1f00';
+      ctx.beginPath();
+      ctx.moveTo(x, padT);
+      ctx.lineTo(x, padT + plotH);
+      ctx.stroke();
+    }
+    // 2. Grilla horizontal de Humedad Específica (W cada 5 g/kg)
+    for (let w = WMin; w <= WMax; w += 5) {
+      const y = mapY(w);
+      ctx.strokeStyle = '#1f1f00';
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(padL + plotW, y);
+      ctx.stroke();
+    }
+    // 3. Líneas de Volumen Específico constante (v en m³/kg: 0,78 a 0,94)
+    ctx.strokeStyle = '#003333';
+    ctx.lineWidth = 1;
+    ctx.font = '10px Courier New';
+    ctx.fillStyle = '#008888';
+    const R_da = 0.287042;
+    for (let vLine = 0.78; vLine <= 0.94; vLine += 0.02) {
+      ctx.beginPath();
+      let iniciado = false;
+      for (let ts = TsMin; ts <= TsMax; ts += 0.5) {
+        const W_kg = ((vLine * P_act) / (R_da * (ts + 273.15)) - 1) / 1.6078;
+        const w_g = W_kg * 1000;
+        const ps = psatKPa(ts);
+        const w_sat = 621.945 * (ps / Math.max(0.1, P_act - ps));
+        if (w_g >= 0 && w_g <= Math.min(WMax, w_sat)) {
+          const px = mapX(ts);
+          const py = mapY(w_g);
+          if (!iniciado) { ctx.moveTo(px, py); iniciado = true; }
+          else { ctx.lineTo(px, py); }
+        } else {
+          iniciado = false;
+        }
+      }
+      ctx.stroke();
+    }
+    // 4. Líneas de Bulbo Húmedo constante (Th cada 5 °C)
+    ctx.strokeStyle = '#292900';
+    ctx.lineWidth = 1;
+    for (let th = 5; th <= 35; th += 5) {
+      ctx.beginPath();
+      let iniciado = false;
+      for (let ts = th; ts <= TsMax; ts += 0.5) {
+        const res = evaluarPsicrometria(ts, th, P_act);
+        if (res && res.W >= 0 && res.W <= WMax) {
+          const px = mapX(ts);
+          const py = mapY(res.W);
+          if (!iniciado) { ctx.moveTo(px, py); iniciado = true; }
+          else { ctx.lineTo(px, py); }
+        }
+      }
+      ctx.stroke();
+    }
+    // 5. Curvas de Humedad Relativa (10% a 90% y 100% Saturación)
+    for (let hr = 10; hr <= 100; hr += 10) {
+      const esSat = hr === 100;
+      ctx.strokeStyle = esSat ? '#ffff00' : '#444400';
+      ctx.lineWidth = esSat ? 2 : 1;
+      ctx.beginPath();
+      let iniciado = false;
+      let labelPos = null;
+      for (let ts = TsMin; ts <= TsMax; ts += 0.4) {
+        const pv = (hr / 100) * psatKPa(ts);
+        if (pv < P_act * 0.95) {
+          const w = 621.945 * (pv / (P_act - pv));
+          if (w >= 0 && w <= WMax) {
+            const px = mapX(ts);
+            const py = mapY(w);
+            if (!iniciado) { ctx.moveTo(px, py); iniciado = true; }
+            else { ctx.lineTo(px, py); }
+            if (ts <= 43 && w <= WMax - 1.5) {
+              labelPos = { x: px, y: py };
+            }
+          }
+        }
+      }
+      ctx.stroke();
+      if (!esSat && labelPos && hr % 20 === 0) {
+        ctx.fillStyle = '#999900';
+        ctx.font = '10px Courier New';
+        ctx.fillText(`${hr}%`, labelPos.x - 14, labelPos.y - 3);
+      }
+    }
+    // 6. Proyecciones y Punto de Estado Actual (como en el diagrama guía)
+    if (estadoActualCarta) {
+      const { Ts, Dts, Th, Tr, W, errW, HR, h, v } = estadoActualCarta;
+      const px = mapX(Ts);
+      const py = mapY(W);
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1.4;
+      // Proyección vertical hacia eje Ts (abajo)
+      ctx.strokeStyle = '#00ffff';
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px, padT + plotH);
+      ctx.stroke();
+      // Proyección horizontal derecha hacia W (g/kg)
+      ctx.strokeStyle = '#00ff00';
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(padL + plotW, py);
+      ctx.stroke();
+      // Proyección horizontal izquierda hacia curva saturación para Punto de Rocío Tr
+      const pxTr = mapX(Tr);
+      ctx.strokeStyle = '#00ff00';
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(pxTr, py);
+      ctx.lineTo(pxTr, padT + plotH);
+      ctx.stroke();
+      // Proyección diagonal hacia curva saturación para Bulbo Húmedo Th y Entalpía h
+      const satTh = evaluarPsicrometria(Th, Th, P_act);
+      if (satTh) {
+        const pxTh = mapX(Th);
+        const pyTh = mapY(satTh.W);
+        ctx.strokeStyle = '#ff00ff';
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(pxTh, pyTh);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#ff00ff';
+        ctx.beginPath();
+        ctx.arc(pxTh, pyTh, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = 'bold 11px Courier New';
+        ctx.fillText(`Th=${formatearNumeroES(Th, 1)}°`, Math.max(padL + 4, pxTh - 52), Math.max(padT + 14, pyTh - 6));
+      }
+      ctx.setLineDash([]);
+      // Caja de incertidumbre (±ΔTs, ±ΔW) alrededor del punto de estado
+      const x1 = mapX(Ts - Dts);
+      const x2 = mapX(Ts + Dts);
+      const y1 = mapY(W + errW);
+      const y2 = mapY(W - errW);
+      ctx.strokeStyle = '#00ffff';
+      ctx.fillStyle = 'rgba(0, 255, 255, 0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(x1, y1, Math.max(4, x2 - x1), Math.max(4, y2 - y1));
+      ctx.strokeRect(x1, y1, Math.max(4, x2 - x1), Math.max(4, y2 - y1));
+      // Punto central de estado P
+      ctx.fillStyle = '#00ff00';
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(px, py, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Etiqueta flotante con resumen de estado junto al punto
+      const boxW = 148;
+      const boxH = 56;
+      let bx = px + 10;
+      let by = py - boxH - 8;
+      if (bx + boxW > padL + plotW) bx = px - boxW - 10;
+      if (by < padT + 4) by = py + 10;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.88)';
+      ctx.strokeStyle = '#00ff00';
+      ctx.lineWidth = 1;
+      ctx.fillRect(bx, by, boxW, boxH);
+      ctx.strokeRect(bx, by, boxW, boxH);
+      ctx.fillStyle = '#00ff00';
+      ctx.font = 'bold 10px Courier New';
+      ctx.fillText(`HR: ${formatearNumeroES(HR, 2)} %`, bx + 6, by + 13);
+      ctx.fillText(`Tr: ${formatearNumeroES(Tr, 2)} °C`, bx + 6, by + 26);
+      ctx.fillText(`h : ${formatearNumeroES(h, 2)} kJ/kg`, bx + 6, by + 39);
+      ctx.fillText(`v : ${formatearNumeroES(v, 3)} m³/kg`, bx + 6, by + 51);
+    }
+    ctx.restore();
+    // Marco y etiquetas de los ejes exteriores
+    ctx.strokeStyle = '#ffff00';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(padL, padT, plotW, plotH);
+    ctx.fillStyle = '#ffff00';
+    ctx.font = 'bold 11px Courier New';
+    ctx.textAlign = 'center';
+    // Eje X: Ts [°C]
+    for (let ts = TsMin; ts <= TsMax; ts += 5) {
+      const x = mapX(ts);
+      ctx.fillText(String(ts), x, padT + plotH + 14);
+    }
+    ctx.fillText('TEMPERATURA BULBO SECO Ts [°C]', padL + plotW / 2, padT + plotH + 29);
+    // Eje Y derecho: W [g/kg]
+    ctx.textAlign = 'left';
+    for (let w = WMin; w <= WMax; w += 5) {
+      const y = mapY(w);
+      ctx.fillText(String(w), padL + plotW + 6, y + 4);
+    }
+    ctx.save();
+    ctx.translate(anchoCss - 12, padT + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center';
+    ctx.fillText('HUMEDAD ESPECIFICA W [g/kg]', 0, 0);
+    ctx.restore();
+    // Título eje izquierdo: Curva de saturación
+    ctx.save();
+    ctx.translate(15, padT + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center';
+    ctx.fillText('CURVA DE SATURACION (100% HR)', 0, 0);
+    ctx.restore();
+  }
+  const simRowsUI = {};
+  const simSliders = {};
+  const simLabelsVal = {};
+  const simLabelsName = {};
+  const simTrendIcons = {};
+  function actualizarFilaSimUI(clave) {
+    const activa = simActivaVar[clave];
+    const dir = tendenciaSim[clave];
+    simRowsUI[clave].classList.toggle('sim-disabled', !activa);
+    simLabelsName[clave].classList.toggle('sim-off', !activa);
+    simSliders[clave].disabled = !activa;
+    simTrendIcons[clave].textContent = activa ? (dir > 0 ? '▲' : '▼') : '■';
+  }
+  function construirMenuSimulacion() {
+    simList.innerHTML = '';
+    Object.keys(RANGO_PASO).forEach(clave => {
+      const cfg = RANGO_PASO[clave];
+      const fila = document.createElement('div');
+      fila.className = 'sim-item';
+      const lbl = document.createElement('span');
+      lbl.className = 'sim-item-label';
+      lbl.title = 'Clic: invertir tendencia ▲/▼ | Mantener: activar/desactivar variable';
+      const nameSpan = document.createElement('span');
+      nameSpan.innerHTML = cfg.html;
+      const trendSpan = document.createElement('span');
+      trendSpan.className = 'sim-trend';
+      lbl.appendChild(nameSpan);
+      lbl.appendChild(trendSpan);
+      let timerVar = null;
+      let longVar = false;
+      lbl.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        longVar = false;
+        timerVar = setTimeout(() => {
+          longVar = true;
+          simActivaVar[clave] = !simActivaVar[clave];
+          actualizarFilaSimUI(clave);
+        }, 350);
+      });
+      const cancelarVar = () => clearTimeout(timerVar);
+      lbl.addEventListener('pointerup', cancelarVar);
+      lbl.addEventListener('pointerleave', cancelarVar);
+      lbl.addEventListener('pointercancel', cancelarVar);
+      lbl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (longVar) {
+          longVar = false;
+          return;
+        }
+        if (simActivaVar[clave]) {
+          tendenciaSim[clave] *= -1;
+          actualizarFilaSimUI(clave);
+        }
+      });
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.className = 'sim-slider sim-item-slider';
+      slider.min = '0';
+      slider.max = String(cfg.max);
+      slider.step = String(cfg.step);
+      slider.value = String(pasoActualSim[clave]);
+      const valSpan = document.createElement('span');
+      valSpan.className = 'sim-item-val';
+      valSpan.textContent = `±${formatearNumeroES(pasoActualSim[clave], 2)}`;
+      slider.addEventListener('input', () => {
+        const v = parseFloat(slider.value);
+        pasoActualSim[clave] = v;
+        valSpan.textContent = `±${formatearNumeroES(v, 2)}`;
+      });
+      simRowsUI[clave] = fila;
+      simLabelsName[clave] = lbl;
+      simTrendIcons[clave] = trendSpan;
+      simSliders[clave] = slider;
+      simLabelsVal[clave] = valSpan;
+      fila.appendChild(lbl);
+      fila.appendChild(slider);
+      fila.appendChild(valSpan);
+      simList.appendChild(fila);
+      actualizarFilaSimUI(clave);
+    });
+  }
+  function actualizarUIConfigSim() {
+    rngGlobal.value = String(factorGlobalSim);
+    lblFactorGlobal.textContent = `×${formatearNumeroES(factorGlobalSim, 2)}`;
+    Object.keys(RANGO_PASO).forEach(clave => {
+      if (simSliders[clave]) {
+        simSliders[clave].value = String(pasoActualSim[clave]);
+        simLabelsVal[clave].textContent = `±${formatearNumeroES(pasoActualSim[clave], 2)}`;
+        actualizarFilaSimUI(clave);
+      }
+    });
+  }
+  rngGlobal.addEventListener('input', () => {
+    factorGlobalSim = parseFloat(rngGlobal.value);
+    lblFactorGlobal.textContent = `×${formatearNumeroES(factorGlobalSim, 2)}`;
+  });
+  btnSimRst.addEventListener('click', (e) => {
+    e.stopPropagation();
+    factorGlobalSim = 1.00;
+    pasoActualSim = { ...PASO_DEFECTO };
+    simActivaVar = { Ts: true, Dts: false, Th: true, Dth: false, P: true, Dp: false };
+    tendenciaSim = { Ts: 1, Dts: 1, Th: 1, Dth: 1, P: -1, Dp: 1 };
+    actualizarUIConfigSim();
+  });
+  function abrirMenuSimulacion() {
+    actualizarUIConfigSim();
+    simModal.classList.add('open');
+  }
+  function cerrarMenuSimulacion() {
+    simModal.classList.remove('open');
+  }
+  btnCerrarSim.addEventListener('click', (e) => {
+    e.stopPropagation();
+    cerrarMenuSimulacion();
+  });
+  simModal.addEventListener('click', cerrarMenuSimulacion);
+  simPanel.addEventListener('click', (e) => e.stopPropagation());
+  function pasoSimulacion() {
+    Object.keys(inputs).forEach(clave => {
+      if (!simActivaVar[clave]) return;
+      const amplitudEfectiva = pasoActualSim[clave] * factorGlobalSim;
+      if (amplitudEfectiva <= 0) return;
+      let actual = parsearNumeroES(inputs[clave].value);
+      if (isNaN(actual)) actual = DEFECTO[clave];
+      if (Math.random() < 0.15) {
+        tendenciaSim[clave] *= -1;
+        if (simModal.classList.contains('open')) actualizarFilaSimUI(clave);
+      }
+      const delta = tendenciaSim[clave] * (Math.random() * amplitudEfectiva);
+      let nuevo = actual + delta;
+      const lim = LIMITES[clave];
+      if (nuevo > lim.max) {
+        nuevo = lim.max;
+        tendenciaSim[clave] = -1;
+        if (simModal.classList.contains('open')) actualizarFilaSimUI(clave);
+      } else if (nuevo < lim.min) {
+        nuevo = lim.min;
+        tendenciaSim[clave] = 1;
+        if (simModal.classList.contains('open')) actualizarFilaSimUI(clave);
+      }
+      if (clave === 'Th') {
+        const tsVal = parsearNumeroES(inputs.Ts.value);
+        if (!isNaN(tsVal) && nuevo > tsVal) {
+          nuevo = tsVal;
+          tendenciaSim.Th = -1;
+        }
+      }
+      const formateado = formatearNumeroES(nuevo, 2);
+      inputs[clave].value = formateado;
+      inputs[clave].dataset.prev = formateado;
+      actualizarCeldaAlineada(views[clave], formateado);
+      inputs[clave].parentElement.classList.remove('out-of-range');
+    });
+    calcular();
+  }
+  function iniciarSimulacion() {
+    if (simulando) return;
+    simulando = true;
+    btnSim.classList.add('sim-active');
+    btnChartSim.classList.add('sim-active');
+    indiceFrame = 0;
+    btnSim.textContent = FRAMES_RELOJ[indiceFrame];
+    btnChartSim.textContent = FRAMES_RELOJ[indiceFrame];
+    timerSpinner = setInterval(() => {
+      indiceFrame = (indiceFrame + 1) % FRAMES_RELOJ.length;
+      btnSim.textContent = FRAMES_RELOJ[indiceFrame];
+      btnChartSim.textContent = FRAMES_RELOJ[indiceFrame];
+    }, 150);
+    pasoSimulacion();
+    timerSimulacion = setInterval(pasoSimulacion, 650);
+  }
+  function detenerSimulacion() {
+    if (!simulando) return;
+    simulando = false;
+    clearInterval(timerSpinner);
+    clearInterval(timerSimulacion);
+    btnSim.classList.remove('sim-active');
+    btnChartSim.classList.remove('sim-active');
+    btnSim.textContent = 'Δ';
+    btnChartSim.textContent = 'Δ';
+  }
+  btnSim.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    longPressSim = false;
+    pressTimerSim = setTimeout(() => {
+      longPressSim = true;
+      abrirMenuSimulacion();
+    }, 350);
+  });
+  function cancelarPressSim() {
+    clearTimeout(pressTimerSim);
+  }
+  btnSim.addEventListener('pointerup', cancelarPressSim);
+  btnSim.addEventListener('pointerleave', cancelarPressSim);
+  btnSim.addEventListener('pointercancel', cancelarPressSim);
+  btnSim.addEventListener('click', () => {
+    if (longPressSim) {
+      longPressSim = false;
+      return;
+    }
+    if (simulando) {
+      detenerSimulacion();
+    } else {
+      iniciarSimulacion();
+    }
+  });
+  btnChartSim.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (simulando) {
+      detenerSimulacion();
+    } else {
+      iniciarSimulacion();
+    }
+  });
+  /* Fórmula Natural V.P.A.M. */
+  function construirHTMLFormula(idUnico) {
+    const esNum = modoNumerico && datos;
+    const vHR = esNum ? `<span class="num-verde">${datos.HR}</span><span class="eq-unit">[%]</span>`   : `<span class="var-sym">HR</span><span class="eq-unit">[%]</span>`;
+    const vTs = esNum ? `<span class="num-cian">${datos.Ts}</span><span class="eq-unit">[°C]</span>`   : `<span class="var-sym">T<sub>s</sub></span><span class="eq-unit">[°C]</span>`;
+    const vTh = esNum ? `<span class="num-cian">${datos.Th}</span><span class="eq-unit">[°C]</span>`   : `<span class="var-sym">T<sub>h</sub></span><span class="eq-unit">[°C]</span>`;
+    const vP  = esNum ? `<span class="num-cian">${datos.P}</span><span class="eq-unit">[kPa]</span>`   : `<span class="var-sym">P</span><span class="eq-unit">[kPa]</span>`;
+    const cE0 = `<span class="num-cian">0,61078</span><span class="eq-unit">[kPa]</span>`;
+    const cT0 = `<span class="num-cian">237,3</span><span class="eq-unit">[°C]</span>`;
+    const cA  = `<span class="num-cian">0,000662</span><span class="eq-unit">[°C⁻¹]</span>`;
+    const psatTh = `
+      ${cE0}&nbsp;×&nbsp;
+      <span class="vpam-exp-base">
+        <span class="var-sym">e</span>
+        <span class="vpam-sup">
+          <span class="vpam-frac">
+            <span class="vpam-num"><span class="num-cian">17,27</span> × ${vTh}</span>
+            <span class="vpam-den">${vTh} + ${cT0}</span>
+          </span>
+        </span>
+      </span>
+    `;
+    const psatTs = `
+      ${cE0}&nbsp;×&nbsp;
+      <span class="vpam-exp-base">
+        <span class="var-sym">e</span>
+        <span class="vpam-sup">
+          <span class="vpam-frac">
+            <span class="vpam-num"><span class="num-cian">17,27</span> × ${vTs}</span>
+            <span class="vpam-den">${vTs} + ${cT0}</span>
+          </span>
+        </span>
+      </span>
+    `;
+    return `
+      <div class="vpam-eq" id="${idUnico}">
+        ${vHR}&nbsp;=&nbsp;<span class="num-cian">100</span><span class="eq-unit">[%]</span>&nbsp;×&nbsp;
+        <span class="vpam-frac">
+          <span class="vpam-num">
+            ${psatTh}&nbsp;-&nbsp;${cA}&nbsp;×&nbsp;${vP}&nbsp;×&nbsp;<span class="vpam-paren">${vTs}&nbsp;-&nbsp;${vTh}</span>
+          </span>
+          <span class="vpam-den">
+            ${psatTs}
+          </span>
+        </span>
+      </div>
+    `;
+  }
+  function renderizarVPAM() {
+    expresionFormula.innerHTML = construirHTMLFormula('vpam-eq-inner');
+    ajustarEscalaFormula();
+    if (formulaModal.classList.contains('open')) {
+      modalFormulaStage.innerHTML = construirHTMLFormula('vpam-eq-modal');
+      ajustarEscalaModal();
+    }
+  }
+  function ajustarEscalaFormula() {
+    const eq = document.getElementById('vpam-eq-inner');
+    if (!eq) return;
+    eq.style.transform = 'scale(1)';
+    formulaViewport.style.height = 'auto';
+    const maxAncho = formulaViewport.clientWidth;
+    const anchoReal = eq.scrollWidth;
+    if (anchoReal > maxAncho && maxAncho > 0) {
+      const escala = maxAncho / anchoReal;
+      eq.style.transform = `scale(${escala})`;
+      formulaViewport.style.height = `${eq.offsetHeight * escala}px`;
+    }
+  }
+  function ajustarEscalaModal() {
+    const eq = document.getElementById('vpam-eq-modal');
+    if (!eq) return;
+    eq.style.transform = 'scale(1)';
+    const rectStage = modalFormulaStage.getBoundingClientRect();
+    const esPortrait = window.innerHeight > window.innerWidth;
+    const anchoDisponible = (esPortrait ? rectStage.height : rectStage.width) * 0.95;
+    const altoDisponible = (esPortrait ? rectStage.width : rectStage.height) * 0.90;
+    const anchoReal = eq.scrollWidth;
+    const altoReal = eq.offsetHeight;
+    if (anchoReal > 0 && altoReal > 0) {
+      const escalaX = anchoDisponible / anchoReal;
+      const escalaY = altoDisponible / altoReal;
+      const escalaOptima = Math.min(escalaX, escalaY);
+      eq.style.transform = `scale(${escalaOptima})`;
+    }
+  }
+  function abrirFormulaMaximizada() {
+    formulaModal.classList.add('open');
+    modalFormulaStage.innerHTML = construirHTMLFormula('vpam-eq-modal');
+    requestAnimationFrame(ajustarEscalaModal);
+  }
+  function cerrarFormulaMaximizada() {
+    formulaModal.classList.remove('open');
+  }
+  /* Eventos de la Carta Psicrométrica */
+  btnChart.addEventListener('click', () => {
+    chartModal.classList.add('open');
+    requestAnimationFrame(dibujarCartaPsicrometrica);
+  });
+  btnCerrarChart.addEventListener('click', () => {
+    chartModal.classList.remove('open');
+  });
+  function restaurarDefecto() {
+    detenerSimulacion();
+    Object.keys(DEFECTO).forEach(clave => {
+      const val = formatearNumeroES(DEFECTO[clave], 2);
+      inputs[clave].value = val;
+      inputs[clave].dataset.prev = val;
+      actualizarCeldaAlineada(views[clave], val);
+      inputs[clave].parentElement.classList.remove('out-of-range', 'editing');
+    });
+    calcular();
+  }
+  const varLabels = document.querySelectorAll('.var-label');
+  function cerrarTodosTooltips() {
+    varLabels.forEach(l => l.classList.remove('active'));
+    appTitle.classList.remove('active');
+  }
+  varLabels.forEach(label => {
+    label.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const yaActivo = label.classList.contains('active');
+      cerrarTodosTooltips();
+      if (!yaActivo) label.classList.add('active');
+    });
+  });
+  appTitle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const yaActivo = appTitle.classList.contains('active');
+    cerrarTodosTooltips();
+    if (!yaActivo) appTitle.classList.add('active');
+  });
+  document.addEventListener('click', cerrarTodosTooltips);
+  const SVG_MAXIMIZAR = '<path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>';
+  const SVG_MINIMIZAR = '<path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/>';
+  btnFullscreen.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement) {
+      iconFs.innerHTML = SVG_MINIMIZAR;
+      btnFullscreen.title = 'Salir de pantalla completa';
+    } else {
+      iconFs.innerHTML = SVG_MAXIMIZAR;
+      btnFullscreen.title = 'Pantalla completa';
+    }
+    setTimeout(() => {
+      ajustarEscalaFormula();
+      if (formulaModal.classList.contains('open')) ajustarEscalaModal();
+      if (chartModal.classList.contains('open')) dibujarCartaPsicrometrica();
+    }, 100);
+  });
+  window.addEventListener('resize', () => {
+    ajustarEscalaFormula();
+    if (formulaModal.classList.contains('open')) ajustarEscalaModal();
+    if (chartModal.classList.contains('open')) dibujarCartaPsicrometrica();
+  });
+  window.addEventListener('orientationchange', () => {
+    setTimeout(() => {
+      ajustarEscalaFormula();
+      if (formulaModal.classList.contains('open')) ajustarEscalaModal();
+      if (chartModal.classList.contains('open')) dibujarCartaPsicrometrica();
+    }, 150);
+  });
+  Object.entries(inputs).forEach(([clave, input]) => {
+    input.addEventListener('focus', () => {
+      detenerSimulacion();
+      input.parentElement.classList.add('editing');
+      if (input.value !== '') {
+        input.dataset.prev = input.value;
+        input.value = '';
+        input.parentElement.classList.remove('out-of-range');
+      }
+    });
+    input.addEventListener('blur', () => {
+      input.parentElement.classList.remove('editing');
+      normalizarYValidar(clave, input);
+      calcular();
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        input.blur();
+      }
+    });
+    input.addEventListener('input', () => {
+      input.value = input.value.replace(/[^0-9.,-]/g, '');
+      verificarRangoVisual(clave, input);
+      if (input.value.trim() !== '') {
+        calcular();
+      }
+    });
+  });
+  function iniciarPulsacionLargaFormula() {
+    longPressFormula = false;
+    pressTimerFormula = setTimeout(() => {
+      longPressFormula = true;
+      abrirFormulaMaximizada();
+    }, 350);
+  }
+  function cancelarPulsacionLargaFormula() {
+    clearTimeout(pressTimerFormula);
+  }
+  bloqueFormula.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    iniciarPulsacionLargaFormula();
+  });
+  bloqueFormula.addEventListener('pointerup', cancelarPulsacionLargaFormula);
+  bloqueFormula.addEventListener('pointerleave', cancelarPulsacionLargaFormula);
+  bloqueFormula.addEventListener('pointercancel', cancelarPulsacionLargaFormula);
+  bloqueFormula.addEventListener('click', () => {
+    if (longPressFormula) {
+      longPressFormula = false;
+      return;
+    }
+    modoNumerico = !modoNumerico;
+    renderizarVPAM();
+  });
+  modalFormulaStage.addEventListener('click', (e) => {
+    e.stopPropagation();
+    modoNumerico = !modoNumerico;
+    renderizarVPAM();
+  });
+  btnCerrarModal.addEventListener('click', (e) => {
+    e.stopPropagation();
+    cerrarFormulaMaximizada();
+  });
+  formulaModal.addEventListener('click', cerrarFormulaMaximizada);
+  btnRst.addEventListener('click', restaurarDefecto);
+  construirMenuSimulacion();
+  restaurarDefecto();
+</script>
+<!-- Cargar módulo autónomo de bloqueo de suspensión en pantalla completa (opcional) -->
+<script src="fullscreen-wakelock.js" defer></script>
+</body>
+</html>
