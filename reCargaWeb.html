@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>RecargadorWeb</title>
+  <style>
+    * { 
+      box-sizing: border-box; 
+      margin: 0; 
+      padding: 0; 
+      font-family: 'Courier New', Courier, monospace; 
+      font-size: 14pt;
+    }
+    html, body { width: 100%; height: 100%; background: #000; color: #ddd; overflow: hidden; }
+
+    #menu {
+      display: flex;
+      gap: 6px;
+      padding: 6px;
+      background: #111;
+      border-bottom: 1px solid #222;
+      height: 44px;
+    }
+    body.max #menu { display: none; }
+
+    input, button {
+      background: #1a1a1a;
+      color: #eee;
+      border: 1px solid #333;
+      padding: 0 10px;
+      outline: none;
+    }
+    input:focus, button:hover { border-color: #666; }
+    button { cursor: pointer; }
+    #url { flex: 1; }
+    #sec { width: 85px; text-align: center; }
+
+    #btn-paste {
+      background: #c25900;
+      border-color: #e06800;
+      color: #fff;
+      font-weight: bold;
+    }
+    #btn-paste:hover {
+      background: #e06800;
+      border-color: #ff851b;
+    }
+
+    #progress-bar {
+      position: fixed;
+      top: 44px;
+      left: 0;
+      height: 2px;
+      width: 0%;
+      background: #e06800;
+      z-index: 20;
+      pointer-events: none;
+    }
+    body.max #progress-bar {
+      top: 0;
+    }
+
+    /* Contenedor para doble buffer sin parpadeo */
+    #frames {
+      position: relative;
+      width: 100%;
+      height: calc(100% - 44px);
+      background: #000;
+    }
+    body.max #frames { height: 100%; }
+
+    iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      display: block;
+    }
+
+    #top-right {
+      position: fixed;
+      top: 52px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 10;
+      color: #000;
+      line-height: 1;
+    }
+    body.max #top-right {
+      top: 10px;
+    }
+
+    #hud {
+      color: #000;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    #btn-max {
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      color: #000;
+      width: 14pt;
+      height: 14pt;
+    }
+    #btn-max:hover {
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="menu">
+    <input type="text" id="url" placeholder="https://...">
+    <button id="btn-paste">Pegar</button>
+    <input type="number" id="sec" value="7.0" step="0.1" min="0.5" title="Segundos">
+    <button id="btn-run">Iniciar</button>
+    <button id="btn-save" title="Exportar reCargaWeb.html.txt">TXT</button>
+  </div>
+
+  <div id="progress-bar"></div>
+
+  <div id="top-right">
+    <span id="hud">----/--/-- --:--:-- | 0</span>
+    <button id="btn-max" title="Pantalla completa">
+      <svg id="ico-max" width="100%" height="100%" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>
+      </svg>
+      <svg id="ico-min" width="100%" height="100%" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+        <path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Dos iframes superpuestos para intercambio silencioso -->
+  <div id="frames">
+    <iframe id="frame-a" style="z-index: 2; visibility: visible;"></iframe>
+    <iframe id="frame-b" style="z-index: 1; visibility: hidden;"></iframe>
+  </div>
+
+  <script>
+    const url = document.getElementById('url');
+    const sec = document.getElementById('sec');
+    const btnPaste = document.getElementById('btn-paste');
+    const btnRun = document.getElementById('btn-run');
+    const btnSave = document.getElementById('btn-save');
+    const btnMax = document.getElementById('btn-max');
+    const icoMax = document.getElementById('ico-max');
+    const icoMin = document.getElementById('ico-min');
+    const frameA = document.getElementById('frame-a');
+    const frameB = document.getElementById('frame-b');
+    const hud = document.getElementById('hud');
+    const progressBar = document.getElementById('progress-bar');
+
+    let timer = null;
+    let count = 0;
+    let activeFrame = frameA;
+    let bufferFrame = frameB;
+
+    function timestamp() {
+      const d = new Date();
+      const p = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+    }
+
+    function animateProgress(ms) {
+      progressBar.style.transition = 'none';
+      progressBar.style.width = '0%';
+      void progressBar.offsetWidth;
+      progressBar.style.transition = `width ${ms}ms linear`;
+      progressBar.style.width = '100%';
+    }
+
+    function stopProgress() {
+      progressBar.style.transition = 'none';
+      progressBar.style.width = '0%';
+    }
+
+    function reload(ms) {
+      let target = url.value.trim();
+      if (!target) return;
+      if (!/^https?:\/\//i.test(target)) target = 'https://' + target;
+      url.value = target;
+
+      let finalUrl = target;
+      try {
+        const u = new URL(target);
+        u.searchParams.set('_t', Date.now());
+        finalUrl = u.toString();
+      } catch {}
+
+      // Cargar en el iframe oculto y mostrar recién cuando termine de renderizar
+      bufferFrame.onload = () => {
+        bufferFrame.style.zIndex = '2';
+        bufferFrame.style.visibility = 'visible';
+        activeFrame.style.zIndex = '1';
+        activeFrame.style.visibility = 'hidden';
+
+        // Intercambiar referencias
+        const temp = activeFrame;
+        activeFrame = bufferFrame;
+        bufferFrame = temp;
+        activeFrame.onload = null;
+      };
+
+      bufferFrame.src = finalUrl;
+
+      count++;
+      hud.textContent = `${timestamp()} | ${count}`;
+      if (ms) animateProgress(ms);
+    }
+
+    function toggle() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+        stopProgress();
+        btnRun.textContent = 'Iniciar';
+      } else {
+        if (!url.value.trim()) return;
+        const ms = (parseFloat(sec.value) || 7.0) * 1000;
+        count = 0;
+        reload(ms);
+        timer = setInterval(() => reload(ms), ms);
+        btnRun.textContent = 'Detener';
+      }
+    }
+
+    btnPaste.onclick = async () => {
+      try {
+        url.value = (await navigator.clipboard.readText()).trim();
+      } catch {
+        url.focus();
+      }
+    };
+
+    btnSave.onclick = () => {
+      const target = url.value.trim();
+      if (!target) return;
+      const blob = new Blob([target], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'reCargaWeb.html.txt';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+
+    btnRun.onclick = toggle;
+    url.onkeydown = e => { if (e.key === 'Enter') toggle(); };
+    sec.onkeydown = e => { if (e.key === 'Enter') toggle(); };
+
+    function syncMaxState(isMax) {
+      document.body.classList.toggle('max', isMax);
+      icoMax.style.display = isMax ? 'none' : 'block';
+      icoMin.style.display = isMax ? 'block' : 'none';
+    }
+
+    btnMax.onclick = () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => syncMaxState(true));
+      } else {
+        document.exitFullscreen();
+      }
+    };
+
+    document.addEventListener('fullscreenchange', () => {
+      syncMaxState(!!document.fullscreenElement);
+    });
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const res = await fetch('reCargaWeb.html.txt', { cache: 'no-store' });
+        if (res.ok) {
+          const text = (await res.text()).trim();
+          if (text) {
+            url.value = text.split(/\r?\n/)[0].trim();
+            toggle();
+          }
+        }
+      } catch {
+      }
+    });
+  </script>
+</body>
+</html>
