@@ -19,4 +19,7 @@ Calculadora barometrica.
 # fullscreen-wakelok
 Scrip para evitar la suspencion de pantalla en modo maximizado.
 
+# reCargaWeb
+Visor web con refresco automatico.
+
 Nota: Los resultados obtenidos en los aplicativos es solo de caracter educativo, para mayor fiabilidad, acuda a un profesional.
